@@ -164,6 +164,22 @@ body:has(.ov.show) .toast{bottom:auto;top:max(16px,env(safe-area-inset-top))}
 .mt .dr{font-weight:700;color:var(--bad-ink);text-transform:uppercase;font-size:11px;letter-spacing:.5px}
 @media (max-width:520px){.two.mm{grid-template-columns:1fr}}
 .step .in{max-width:180px}
+/* Abholtermine */
+.abhs{margin-top:14px}
+.ah{display:flex;align-items:center;gap:8px;margin:0 0 7px}
+.ah .lt{margin:0 0 0 4px;flex:1;min-width:0}
+.ab{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 12px;border:0;background:none;text-align:left}
+.ab+.ab{border-top:1px solid var(--border)}
+.ab:disabled{cursor:default}
+.ab .ad{flex:none;width:60px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;flex-direction:column;align-items:center;padding:5px 2px;line-height:1.2}
+.ab .ad b{font-family:var(--disp);font-size:13.5px;white-space:nowrap}
+.ab .ad span{font-family:var(--mono);font-size:12px;font-weight:700}
+.ab .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ab .nm{font-size:15.5px}
+a.btn{text-decoration:none}
+.in.mono{font-family:var(--mono);font-size:13px}
+.two.tt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+input[type="date"].in,input[type="time"].in{min-height:44px;-webkit-appearance:none;appearance:none}
 </style>
 </head>
 <body>
@@ -191,7 +207,8 @@ body:has(.ov.show) .toast{bottom:auto;top:max(16px,env(safe-area-inset-top))}
    Eintippen („2 Milch, Brot (Vollkorn), 500 g Hack“) → landet im passenden Laden-Bereich.
    Im Laden der Reihe nach abhaken; Gekauftes rutscht nach unten („Im Wagen“) und lässt sich aufräumen.
    Was oft gekauft wird, steht als Vorschlag bereit. An jedem Eintrag: wer ihn eingetragen bzw. gekauft hat.
-   Speicher: localStorage[KEY] = {items, arts, set}. Sammlungen {id:{…,upd}} führt der Pi pro Eintrag zusammen
+   Abholtermine (z. B. REWE-Abholservice) stehen über der Liste und gehen als Kalender-Abo nach /einkauf.ics.
+   Speicher: localStorage[KEY] = {items, arts, abh, set}. Sammlungen {id:{…,upd}} führt der Pi pro Eintrag zusammen
    (Sync „liste“). Läuft auch ohne Pi (lokal, Artefakt).
    ===================================================================== */
 const KEY='einkauf_v1', APP='einkauf', THEME='launcher_theme';   // Hell/Dunkel: gemeinsamer Schlüssel mit Dashboard und Tools
@@ -245,7 +262,7 @@ function loadPersons(){ if(location.protocol==='file:'||!window.__PI_SYNC) retur
 let D, sheet=null, qa='', lastAdd=[];
 const DEFSET=()=>({upd:0,order:BER.map(b=>b[0])});
 function normalize(x){ x=x&&typeof x==='object'&&!Array.isArray(x)?x:{};
-  ['items','arts'].forEach(c=>{ if(!x[c]||typeof x[c]!=='object'||Array.isArray(x[c])) x[c]={}; });
+  ['items','arts','abh'].forEach(c=>{ if(!x[c]||typeof x[c]!=='object'||Array.isArray(x[c])) x[c]={}; });
   const d=DEFSET(); x.set=x.set&&typeof x.set==='object'?x.set:d;
   if(!Array.isArray(x.set.order)) x.set.order=d.order;
   x.set.order=x.set.order.filter(k=>BL[k]); BER.forEach(([k])=>{ if(!x.set.order.includes(k)) x.set.order.push(k); });   // neue Bereiche hinten anfügen
@@ -255,7 +272,7 @@ function normalize(x){ x=x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 function load(){ let x=null; try{ x=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){} D=normalize(x); }
 let sumT=null;
 function save(){ if(!canEdit()) return; D.savedAt=Date.now(); try{ localStorage.setItem(KEY,JSON.stringify(D)); }catch(e){ toast('Speichern im Browser nicht möglich'); }
-  clearTimeout(sumT); sumT=setTimeout(pushSum,1200); stamp(); }
+  clearTimeout(sumT); sumT=setTimeout(()=>{ pushSum(); pushIcs(); },1200); stamp(); }
 const live=c=>Object.values(D[c]).filter(x=>x&&!x.del);
 function put(c,it){ it.upd=Date.now(); D[c][it.id]=it; return it; }
 function rm(c,id){ if(D[c][id]) D[c][id]={id,upd:Date.now(),del:true}; }
@@ -356,6 +373,56 @@ function oft(){ const on=new Set(offen().map(i=>norm(i.name)));
   const A=live('arts').filter(a=>(+a.n||0)>0&&!on.has(norm(a.name))).sort((a,b)=>(b.n-a.n)||(b.last-a.last)).slice(0,14).map(a=>a.name);
   return A.length>=4?A:A.concat(START.filter(n=>!on.has(norm(n))&&!A.some(x=>norm(x)===norm(n)))).slice(0,12); }
 
+/* ---------- Abholtermine + Kalender-Abo ----------
+   D.abh {id:{id,datum:'JJJJ-MM-TT',von:'HH:MM',bis:'HH:MM',ort,notiz,wer,upd}} – von/bis dürfen fehlen (dann ganztägig).
+   Auf dem Pi schreibt die Liste daraus /einkauf.ics (PUT /api/ics_einkauf, nur Admins) – im Handy-Kalender abonnierbar. */
+const ABH_ZURUECK=60;   // so viele Tage alte Termine bleiben im Kalender stehen
+const p2=n=>String(n).padStart(2,'0');
+const isoTag=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const abhTs=(a,t)=>new Date(a.datum+'T'+(t||'00:00')).getTime();
+const abhEnde=a=>a.bis?abhTs(a,a.bis):a.von?abhTs(a,a.von)+H:abhTs(a)+24*H;
+const abhAlle=()=>live('abh').filter(a=>/^\d{4}-\d{2}-\d{2}$/.test(a.datum||'')).sort((a,b)=>abhTs(a,a.von)-abhTs(b,b.von));
+const abhKommend=()=>abhAlle().filter(a=>abhEnde(a)>Date.now());
+const WT=['So','Mo','Di','Mi','Do','Fr','Sa'];
+function abhTag(a){ const d=new Date(a.datum+'T00:00'), h=isoTag(new Date()), m=isoTag(new Date(Date.now()+864e5));
+  return a.datum===h?'Heute':a.datum===m?'Morgen':WT[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.'; }
+const abhZeit=a=>a.von?(a.von+(a.bis?'–'+a.bis:'')+' Uhr'):'';
+const orte=()=>[...new Set(live('abh').sort((a,b)=>b.upd-a.upd).map(a=>a.ort).filter(Boolean))];
+function abhCard(){ const K=abhKommend(), ed=canEdit();
+  if(!K.length&&!ed) return '';
+  const zeile=a=>`<button class="ab" data-abh="${esc(a.id)}"${ed?'':' disabled'}><span class="ad"><b>${esc(abhTag(a))}</b>${a.von?`<span>${esc(a.von)}</span>`:''}</span>
+    <span class="tx"><span class="nm">Abholung${a.ort?' · '+esc(a.ort):''}</span><span class="mt">${[abhZeit(a),a.notiz].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}${a.wer&&a.wer!==me?`<span>${av(a.wer,'s')}von ${esc(pName(a.wer))}</span>`:''}</span></span></button>`;
+  return `<section class="abhs"><div class="ah"><span class="lt">Abholung</span>${ed?'<button class="btn sm" data-abhneu="1">+ Termin</button>':''}<button class="btn sm" data-abo="1" title="Abholtermine im Handy-Kalender abonnieren">Kalender-Abo</button></div>
+    ${K.length?`<div class="list">${K.map(zeile).join('')}</div>`:''}</section>`; }
+function abhSpeichern(){ const v=id=>{ const e=$(id); return e?e.value.trim():''; }, f={datum:v('aD'),von:v('aV'),bis:v('aB'),ort:v('aO'),notiz:v('aN')};
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(f.datum)){ toast('Bitte ein Datum wählen'); return; }
+  if(f.von&&f.bis&&f.bis<=f.von){ toast('„Bis“ muss nach „Von“ liegen'); return; }
+  if(!f.von) f.bis='';
+  const alt=sheet.id&&D.abh[sheet.id]&&!D.abh[sheet.id].del?D.abh[sheet.id]:null;
+  put('abh',{...(alt||{id:uid('ab'),wer:me||''}),...f}); save(); closeSheet(); toast(alt?'Abholtermin gespeichert':'Abholtermin eingetragen'); }
+const icsEsc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+const icsZ=ts=>new Date(ts).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+function icsFold(l){ if(l.length<=74) return l; const out=[]; let s=l; out.push(s.slice(0,74)); s=s.slice(74); while(s.length){ out.push(' '+s.slice(0,73)); s=s.slice(73); } return out.join('\r\n'); }
+function icsText(){ const stamp=icsZ(Date.now()), ab=Date.now()-ABH_ZURUECK*864e5;
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Personal Dashboard//Einkaufsliste//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    'X-WR-CALNAME:Einkauf – Abholung','X-WR-TIMEZONE:Europe/Berlin','REFRESH-INTERVAL;VALUE=DURATION:PT1H','X-PUBLISHED-TTL:PT1H'];
+  abhAlle().filter(a=>abhEnde(a)>ab).forEach(a=>{ const d=a.datum.replace(/-/g,''), nd=isoTag(new Date(abhTs(a)+36*H)).replace(/-/g,'');
+    L.push('BEGIN:VEVENT','UID:'+a.id+'@einkauf','DTSTAMP:'+stamp,
+      ...(a.von?['DTSTART:'+icsZ(abhTs(a,a.von)),'DTEND:'+icsZ(abhEnde(a))]:['DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+nd]),
+      'SUMMARY:'+icsEsc('Einkauf abholen'+(a.ort?' – '+a.ort:'')));
+    if(a.ort) L.push('LOCATION:'+icsEsc(a.ort));
+    const desc=[a.notiz,a.wer?'eingetragen von '+pName(a.wer):''].filter(Boolean).join('\n'); if(desc) L.push('DESCRIPTION:'+icsEsc(desc));
+    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('Einkauf abholen'+(a.ort?' – '+a.ort:'')),'TRIGGER:'+(a.von?'-PT1H':'PT9H'),'END:VALARM','END:VEVENT'); });
+  L.push('END:VCALENDAR'); return L.map(icsFold).join('\r\n')+'\r\n'; }
+let lastIcs='';
+const icsDarf=()=>!!window.__PI_SYNC&&(!ROLE||!!ROLE.admin);
+function pushIcs(){ if(!icsDarf()||!D) return; const body=icsText(), sig=body.replace(/DTSTAMP:\w+/g,''); if(sig===lastIcs) return; lastIcs=sig;
+  fetch('/api/ics_einkauf',{method:'PUT',headers:{'Content-Type':'text/calendar'},body}).then(r=>{ if(!r.ok) lastIcs=''; }).catch(()=>{ lastIcs=''; }); }
+const aboUrl=()=>location.origin+'/einkauf.ics', aboWebcal=()=>'webcal://'+location.host+'/einkauf.ics';
+function aboCopy(){ const t=aboUrl(), el=$('aboIn');
+  const alt=()=>{ if(!el) return toast('Kopieren nicht möglich'); el.focus(); el.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} toast(ok?'Adresse kopiert':'Adresse ist markiert – jetzt kopieren'); };
+  if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(t).then(()=>toast('Adresse kopiert')).catch(alt); else alt(); }
+
 /* ---------- Ansicht ---------- */
 const fT=ts=>{ const d=new Date(ts), t=new Date(); const heute=d.toDateString()===t.toDateString(), gestern=new Date(t-864e5).toDateString()===d.toDateString();
   return (heute?'heute':gestern?'gestern':d.getDate()+'.'+(d.getMonth()+1)+'.')+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}); };
@@ -378,6 +445,7 @@ function render(){ if(!D) return; const O=offen(), W=imWagen(), G=gekaufte(), ed
     <button class="btn pri sm" data-add="1">Eintragen</button></div><div class="pv" id="pv">${qaPreview()}</div></div>`;
   const F=ed?oft():[];
   if(F.length) h+=`<div class="oft"><div class="lt">Oft gekauft</div><div class="chips" role="group" aria-label="Oft gekauft – antippen zum Eintragen">${F.map(n=>`<button class="chip" data-oft="${esc(n)}"><b>+</b> ${esc(n)}</button>`).join('')}</div></div>`;
+  h+=abhCard();
   const by={}; O.forEach(i=>(by[i.ber]=by[i.ber]||[]).push(i));
   Object.keys(by).sort((a,b)=>ord(a)-ord(b)).forEach(b=>{ const L=by[b].sort((x,y)=>(!!y.dr-!!x.dr)||(x.erst||0)-(y.erst||0));
     h+=`<section class="sec"><h2>${esc(BL[b])}<span class="n">${L.length}</span></h2><div class="list">${L.map(row).join('')}</div></section>`; });
@@ -420,6 +488,26 @@ function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
       <div class="fs"><label class="lt" for="csvTa">Inhalt</label><textarea class="in csv" id="csvTa" readonly rows="7" spellcheck="false">${esc(t)}</textarea></div>
       <p class="note">Nach der Bestellung: Häkchen bei allem entfernen, was nicht bestellt wurde (z. B. aus dem Warenkorb genommen), dann abhaken. Die abgehakten Artikel landen unter „Im Wagen“ und zählen für „Oft gekauft“, der Rest bleibt auf der Liste.</p></div>
     <div class="df"><span class="sp"></span><button class="btn" data-bestellt="1"${leer}>${expBtnTxt(W.length,A.length)}</button></div>`; return; }
+  if(s.m==='abh'){ const a=s.id?D.abh[s.id]:null; if(s.id&&(!a||a.del)) return closeSheet();
+    const f=a||{datum:isoTag(new Date(Date.now()+864e5)),von:'',bis:'',ort:orte()[0]||'',notiz:''};
+    d.innerHTML=`<div class="dh"><h3 id="dlgT">${a?'Abholtermin':'Neuer Abholtermin'}</h3><button class="x" data-close="1" aria-label="Schließen">×</button></div>
+    <div class="db">
+      <div class="fs"><label class="lt" for="aD">Datum</label><input class="in" type="date" id="aD" value="${esc(f.datum)}"></div>
+      <div class="two tt"><div class="fs"><label class="lt" for="aV">Von</label><input class="in" type="time" id="aV" value="${esc(f.von)}"></div>
+        <div class="fs"><label class="lt" for="aB">Bis</label><input class="in" type="time" id="aB" value="${esc(f.bis)}"></div></div>
+      <div class="fs"><label class="lt" for="aO">Markt</label><input class="in" id="aO" value="${esc(f.ort)}" placeholder="z. B. REWE Hauptstraße" autocomplete="off" list="ortL"><datalist id="ortL">${orte().map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>
+      <div class="fs"><label class="lt" for="aN">Notiz</label><input class="in" id="aN" value="${esc(f.notiz)}" placeholder="z. B. Bestellnummer, wer abholt" autocomplete="off"></div>
+      <p class="note">Ohne Uhrzeit steht der Termin ganztägig im Kalender. Erinnerung: 1 Stunde vorher (ganztägig: um 9 Uhr).${a&&a.wer?`<br>Eingetragen von ${esc(a.wer===me?'dir':pName(a.wer))}.`:''}</p>
+    </div>
+    <div class="df">${a?'<button class="btn dng" data-abhdel="1">Löschen</button>':''}<span class="sp"></span><button class="btn" data-abo="1">Kalender-Abo</button><button class="btn pri" data-abhsave="1">${a?'Speichern':'Eintragen'}</button></div>`; return; }
+  if(s.m==='abo'){ const pi=!!window.__PI_SYNC;
+    d.innerHTML=`<div class="dh"><h3 id="dlgT">Kalender-Abo</h3><button class="x" data-close="1" aria-label="Schließen">×</button></div>
+    <div class="db">${pi?`<p class="note">Alle Abholtermine als abonnierbarer Kalender – Änderungen erscheinen von selbst (der Kalender fragt etwa stündlich nach). Funktioniert, solange das Gerät im Heimnetz ist.</p>
+      <div class="fl"><a class="btn pri" href="${esc(aboWebcal())}">Im Kalender abonnieren</a><button class="btn" data-abocp="1">Adresse kopieren</button></div>
+      <div class="fs"><label class="lt" for="aboIn">Adresse</label><input class="in mono" id="aboIn" value="${esc(aboUrl())}" readonly></div>
+      <p class="note"><b>iPhone/iPad:</b> „Im Kalender abonnieren“ antippen – oder Einstellungen › Kalender › Accounts › Account hinzufügen › Andere › Kalenderabo hinzufügen und die Adresse einfügen.<br><b>Android/Google:</b> Google Kalender im Browser › Weitere Kalender › Per URL. <b>Outlook:</b> Kalender hinzufügen › Aus dem Internet abonnieren.</p>
+      ${icsDarf()?'':'<p class="note">Der Kalender wird aktualisiert, sobald jemand mit Admin-Rechten die Einkaufsliste öffnet.</p>'}`
+      :'<p class="note">Das Kalender-Abo gibt es nur, wenn die Einkaufsliste auf dem Pi läuft.</p>'}</div>`; return; }
   if(s.m==='set'){ const O=D.set.order;
     d.innerHTML=`<div class="dh"><h3 id="dlgT">Reihenfolge im Laden</h3><button class="x" data-close="1" aria-label="Schließen">×</button></div>
     <div class="db"><p class="note">So, wie du durch deinen Laden gehst – die Liste ist in dieser Reihenfolge sortiert. Gilt für die ganze Familie.</p>
@@ -466,8 +554,17 @@ document.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b
     return alleBestellt(W); }
   if(ds.selall&&sheet&&sheet.m==='exp'){ const A=expAlle(), alle=A.every(i=>sheet.sel.has(i.id));
     sheet.sel=new Set(alle?[]:A.map(i=>i.id)); document.querySelectorAll('[data-sel]').forEach(c=>{ c.checked=sheet.sel.has(c.dataset.sel); }); return expUpdate(); }
+  if(ds.abhneu) return openSheet({m:'abh',id:null});
+  if(ds.abh) return openSheet({m:'abh',id:ds.abh});
+  if(ds.abo) return openSheet({m:'abo'});
+  if(ds.abocp) return aboCopy();
   if(ds.close) return closeSheet();
   if(!sheet) return;
+  if(sheet.m==='abh'){
+    if(ds.abhsave) return abhSpeichern();
+    if(ds.abhdel&&sheet.id){ const a=D.abh[sheet.id], was=JSON.parse(JSON.stringify(a)); rm('abh',sheet.id); save(); closeSheet();
+      return toast('Abholtermin gelöscht',()=>{ D.abh[was.id]=was; put('abh',D.abh[was.id]); save(); render(); }); }
+  }
   if(sheet.m==='edit'){
     if(ds.ber){ readF().ber=ds.ber; document.querySelectorAll('[data-ber]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.ber===ds.ber)); return; }
     if(ds.step){ const m=$('eM'); m.value=stepMenge(m.value,+ds.step); return; }
@@ -489,6 +586,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&sheet) return closeSheet();
   if(e.key==='Enter'&&e.target.id==='qa'){ e.preventDefault(); const b=document.querySelector('[data-add]'); if(b) b.click(); }
   if(e.key==='Enter'&&sheet&&sheet.m==='edit'&&/^e[NMTB]$/.test(e.target.id)){ e.preventDefault(); saveEdit(); }
+  if(e.key==='Enter'&&sheet&&sheet.m==='abh'&&/^a[ON]$/.test(e.target.id)){ e.preventDefault(); abhSpeichern(); }
 });
 $('ov').addEventListener('click',e=>{ if(e.target.id==='ov') closeSheet(); });
 
@@ -496,6 +594,7 @@ $('ov').addEventListener('click',e=>{ if(e.target.id==='ov') closeSheet(); });
 function sumObj(){ const O=offen().sort((a,b)=>(!!b.dr-!!a.dr)||ord(a.ber)-ord(b.ber)||(a.erst||0)-(b.erst||0));
   return {v:1,savedAt:Date.now(),zahl:{wert:O.length,label:O.length===1?'Artikel auf der Liste':'Artikel auf der Liste'},
     zeilen:O.slice(0,6).map(i=>({t:i.name+(i.menge?' · '+i.menge:''),ton:i.dr?'bad':undefined,sub:[i.dr?'dringend':'',BL[i.ber],i.marke,i.notiz,i.von&&i.von!==me?'von '+pName(i.von):''].filter(Boolean).join(' · ')})),
+    termine:abhKommend().slice(0,6).map(a=>({t:'Einkauf abholen'+(a.ort?' · '+a.ort:''),due:abhTs(a,a.von||(a.bis?'':'23:59')),datum:a.datum,st:'Abholung'})),
     leer:'Die Einkaufsliste ist leer'}; }
 window.__dashSum=()=>{ try{ return D?sumObj():null; }catch(e){ return null; } };
 function pushSum(){ if(!window.__PI_SYNC||!D) return; fetch('/api/sum_einkauf',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(sumObj())}).catch(()=>{}); }
@@ -511,7 +610,7 @@ function cleanup(){ if(!canEdit()) return; const alt=gekaufte().filter(i=>Date.n
 (function init(){
   try{ const th=localStorage.getItem(THEME); if(th) document.documentElement.setAttribute('data-theme',th); }catch(e){}
   if(!me&&!ROLE) me=(PL.find(p=>p.owner)||PL[0]).id;
-  load(); cleanup(); render(); loadPersons(); setTimeout(pushSum,1500);
+  load(); cleanup(); render(); loadPersons(); setTimeout(()=>{ pushSum(); pushIcs(); },1500);
   if(window.__PI_SYNC) $('homeBtn').hidden=false;
   $('themeBtn').onclick=()=>{ const dark=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches); setTheme(dark?'light':'dark'); };
   $('setBtn').onclick=()=>openSheet({m:'set'});

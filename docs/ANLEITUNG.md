@@ -168,6 +168,10 @@ Das Tool *Geburtstage* liegt auf der Startseite ganz unten unter *Weitere Tools*
 
 Aufgaben → Einstellungen → *Kalender-Abo*. Die Adresse (`…/aufgaben.ics` oder je Person) in iOS unter *Einstellungen → Apps → Kalender → Kalender-Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen* eintragen. Offene Aufgaben mit Datum erscheinen mit Erinnerung. Das funktioniert nur im Heimnetz bzw. über das VPN. Private Aufgaben erscheinen nur im eigenen Kalender.
 
+### Kalender-Abo (Abholtermine der Einkaufsliste)
+
+Einkaufsliste → *Abholung* → *+ Termin*: Datum, optional Uhrzeit von–bis, Markt und Notiz (z. B. Bestellnummer). Unter *Kalender-Abo* steht die Adresse `…/einkauf.ics` mit einem Knopf zum direkten Abonnieren. Termine erscheinen mit Erinnerung 1 Stunde vorher (ohne Uhrzeit ganztägig, Erinnerung um 9 Uhr). Wie bei den Aufgaben aktualisiert sich der Kalender, wenn ein Admin-Gerät die Einkaufsliste öffnet oder ändert; abrufbar nur im Heimnetz bzw. über das VPN.
+
 ### Aktive Kalorien von Garmin / Apple Health
 
 Ernährung → Ziele → Sport → *Garmin / Apple Health automatisch übernehmen*. Dort steht eine Adresse und die Anleitung für einen iOS-Kurzbefehl. Der Kurzbefehl liest die aktiven Kalorien des Tages aus Apple Health und schickt sie an den Pi. Der Pi braucht dafür kein Internet und kein Garmin-Konto. Wer die Adresse kennt, kann im Heimnetz Sport-Kalorien eintragen; bei Bedarf unter dem gleichen Menü eine neue Adresse erzeugen.

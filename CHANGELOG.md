@@ -5,6 +5,7 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 ## Unveröffentlicht
 
 ### Hinzugefügt
+- Einkaufsliste: Abholtermine (Datum, Uhrzeit von–bis, Markt, Notiz) über der Liste und als Kalender-Abo `/einkauf.ics` mit Erinnerung 1 Stunde vorher; kommende Abholungen erscheinen auch im Monatskalender der Startseite.
 - Neues Tool „Geburtstage“: Import aus Kontakten (.vcf), Kalender (.ics) oder Liste, Uhrzeit und Nachricht je Person, bearbeitbare Standardnachrichten mit Platzhaltern, Liste für einen iPhone-Kurzbefehl, der zur Uhrzeit den WhatsApp-Chat mit dem fertigen Gruß öffnet. Kachel mit den nächsten Geburtstagen, Termine im Kalender.
 - Startseite: Tools mit `"eingeklappt": true` in `apps.json` liegen unten im zugeklappten Bereich „Weitere Tools“; offen/zu merkt sich jedes Gerät.
 - Ernährung: Trink-Knöpfe einstellbar (Ziele → Tagesziele → „Trink-Knöpfe“), bis zu 6 Mengen; Standard jetzt 250 ml, 500 ml, 750 ml und 1 l. Die Einstellung gleicht sich zwischen den Geräten ab.

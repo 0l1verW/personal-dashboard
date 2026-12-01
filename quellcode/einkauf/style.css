@@ -155,3 +155,19 @@ body:has(.ov.show) .toast{bottom:auto;top:max(16px,env(safe-area-inset-top))}
 .mt .dr{font-weight:700;color:var(--bad-ink);text-transform:uppercase;font-size:11px;letter-spacing:.5px}
 @media (max-width:520px){.two.mm{grid-template-columns:1fr}}
 .step .in{max-width:180px}
+/* Abholtermine */
+.abhs{margin-top:14px}
+.ah{display:flex;align-items:center;gap:8px;margin:0 0 7px}
+.ah .lt{margin:0 0 0 4px;flex:1;min-width:0}
+.ab{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 12px;border:0;background:none;text-align:left}
+.ab+.ab{border-top:1px solid var(--border)}
+.ab:disabled{cursor:default}
+.ab .ad{flex:none;width:60px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;flex-direction:column;align-items:center;padding:5px 2px;line-height:1.2}
+.ab .ad b{font-family:var(--disp);font-size:13.5px;white-space:nowrap}
+.ab .ad span{font-family:var(--mono);font-size:12px;font-weight:700}
+.ab .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ab .nm{font-size:15.5px}
+a.btn{text-decoration:none}
+.in.mono{font-family:var(--mono);font-size:13px}
+.two.tt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+input[type="date"].in,input[type="time"].in{min-height:44px;-webkit-appearance:none;appearance:none}
