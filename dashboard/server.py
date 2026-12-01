@@ -982,7 +982,7 @@ class H(SimpleHTTPRequestHandler):
 
     def index(self):
         c = self.ctx()
-        reg = [{**{k: a.get(k) for k in ('id', 'datei', 'titel', 'kurz', 'gruppe', 'farbe', 'kachel', 'familie', 'neu')}, 'icon': icon_id(a['id']), 'bg': bool(a.get('addon') or a.get('bg')), 'bgZeit': bool(a.get('bgZeit')), 'lvl': c['tools'].get(a['id'], 'edit' if c['admin'] else 'none'), 'eigen': a['id'] in (c.get('eigen') or [])}
+        reg = [{**{k: a.get(k) for k in ('id', 'datei', 'titel', 'kurz', 'gruppe', 'farbe', 'kachel', 'familie', 'neu', 'eingeklappt')}, 'icon': icon_id(a['id']), 'bg': bool(a.get('addon') or a.get('bg')), 'bgZeit': bool(a.get('bgZeit')), 'lvl': c['tools'].get(a['id'], 'edit' if c['admin'] else 'none'), 'eigen': a['id'] in (c.get('eigen') or [])}
                for a in installed() if lvl_ok(c['tools'].get(a['id'], 'edit' if c['admin'] else 'none'), 'view')]
         page = (read('dashboard.html').replace('{{APPS}}', json.dumps(reg, ensure_ascii=False).replace('</', '<\\/'))
                 .replace('{{ICON}}', icon_tags('dash', 'Dashboard')).replace('{{TITLE}}', TITLE).replace('{{ROLE}}', self.role_js()))

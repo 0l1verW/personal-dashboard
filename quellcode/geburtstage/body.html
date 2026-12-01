@@ -1,0 +1,82 @@
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21h16M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"/><path d="M5 16c1.2 1 2.5 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0"/><path d="M12 12V8M12 4.5c.8.9.8 1.8 0 2.5-.8-.7-.8-1.6 0-2.5z"/></svg></div>
+      <div><h1>Geburtstage</h1><div class="sub" id="sub"></div></div>
+    </div>
+    <a class="ibtn" href="/" id="homeBtn" title="Zum Dashboard" aria-label="Zum Dashboard" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></a>
+    <button class="ibtn" id="themeBtn" title="Hell / Dunkel" aria-label="Farbschema wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+  </header>
+  <div class="year intro" id="year" aria-label="Geburtstage der nächsten 12 Monate"></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="personen">Personen</button>
+    <button role="tab" data-tab="nachrichten">Nachrichten</button>
+    <button role="tab" data-tab="export">Export</button>
+  </nav>
+
+  <section id="t-personen">
+    <div class="bar edit">
+      <label class="btn pri" for="file">Kontakte importieren</label>
+      <input type="file" id="file" accept=".vcf,.ics,.csv,.txt,text/vcard,text/calendar,text/csv" multiple hidden>
+      <button class="btn" id="add">+ Person</button>
+      <input class="in" type="search" id="q" placeholder="Suchen …" aria-label="Personen suchen">
+    </div>
+    <p class="msg" id="imsg" role="status"></p>
+    <details class="help card edit"><summary>Woher kommen die Geburtstage?</summary>
+      <ol>
+        <li><b>iPhone:</b> Kontakte-App → oben links „Listen“ → Liste lange drücken → „Exportieren“ → Felder Name, Telefon und Geburtstag wählen → in Dateien sichern. Dann hier „Kontakte importieren“.</li>
+        <li><b>Mac:</b> Kontakte → alle auswählen → Ablage → Exportieren → vCard exportieren.</li>
+        <li><b>Kalender (.ics):</b> Kalender mit Geburtstagsterminen exportieren; der Name kommt aus dem Termintitel.</li>
+        <li><b>Liste einfügen:</b> eine Zeile pro Person, z. B. <code>Anna Becker; 15.12.1990; +49 170 1234567</code>
+          <textarea class="in" id="paste" rows="3" placeholder="Name; TT.MM.JJJJ; Nummer" aria-label="Liste einfügen" style="margin-top:8px"></textarea>
+          <div style="margin-top:8px"><button class="btn" id="pasteGo">Liste übernehmen</button></div></li>
+      </ol>
+      <p class="note" style="padding-bottom:12px">Kontakte ohne Geburtstag werden übersprungen. Wer schon in der Liste steht, wird nur ergänzt (fehlende Nummer oder Datum).</p>
+    </details>
+    <div class="list card" id="plist"></div>
+  </section>
+
+  <section id="t-nachrichten" hidden>
+    <p class="note">Standardnachrichten kannst du frei bearbeiten. Jede Person bekommt eine davon oder einen eigenen Text. Ein Platzhalter wird an der Cursorposition eingefügt.</p>
+    <div class="chips edit">Platzhalter:
+      <button class="chip" data-ph="{vorname}">{vorname}</button>
+      <button class="chip" data-ph="{name}">{name}</button>
+      <button class="chip" data-ph="{alter}">{alter}</button>
+    </div>
+    <div class="list card" id="tlist"></div>
+    <p style="margin-top:12px" class="edit"><button class="btn" id="addTpl">+ Neue Standardnachricht</button></p>
+  </section>
+
+  <section id="t-export" hidden>
+    <h2 id="exTitle" style="margin-top:4px"></h2>
+    <div id="exWarn"></div>
+    <p class="note">Für jede dieser Uhrzeiten brauchst du eine Automation in Kurzbefehle:</p>
+    <div class="hours" id="hours"></div>
+    <label class="f">Liste für Kurzbefehle<textarea class="in csv" id="csv" rows="7" readonly></textarea></label>
+    <div class="bar" style="margin-top:10px"><button class="btn pri" id="copyCsv">Kopieren</button><button class="btn" id="dlCsv">Herunterladen</button><span class="msg" id="cmsg" role="status" style="margin:0"></span></div>
+    <h2>Einmalig einrichten (iPhone, Kurzbefehle)</h2>
+    <ol class="steps card box">
+      <li><b>Kurzbefehl „Geburtstage sichern“:</b> <code>Zwischenablage abrufen</code> → <code>Datei sichern</code> (Fragen, wo gesichert werden soll: aus · Unterpfad <code>geburtstage.txt</code> · Überschreiben: an). Die Datei landet in iCloud Drive › Kurzbefehle. Nach jedem „Kopieren“ hier einmal ausführen. Alternativ „Herunterladen“ und die Datei nach iCloud Drive › Kurzbefehle verschieben.</li>
+      <li><b>Kurzbefehl „Geburtstagsgrüße“:</b>
+        <ol>
+          <li><code>Datei aus Ordner abrufen</code> → Ordner Kurzbefehle, Pfad <code>geburtstage.txt</code></li>
+          <li><code>Text aufteilen</code> → Neue Zeilen</li>
+          <li><code>Datum formatieren</code> → Aktuelles Datum, Eigenes Format <code>dd.MM.yyyy;HH</code></li>
+          <li><code>Wiederholen mit jedem Objekt</code> in Geteilter Text</li>
+          <li>darin <code>Wenn</code> Wiederholungsobjekt <i>beginnt mit</i> Formatiertes Datum</li>
+          <li>darin <code>Text aufteilen</code> Wiederholungsobjekt → Eigenes Trennzeichen <code>;</code></li>
+          <li><code>Objekt aus Liste abrufen</code> → Letztes Objekt (der WhatsApp-Link)</li>
+          <li><code>URL öffnen</code>, danach <code>Warten</code> 20 Sekunden</li>
+        </ol></li>
+      <li><b>Automationen:</b> Kurzbefehle → Automation → Neue Automation → Tageszeit → Uhrzeit von oben, Täglich → <b>Sofort ausführen</b> → Kurzbefehl „Geburtstagsgrüße“. Eine Automation pro Uhrzeit.</li>
+    </ol>
+    <p class="note" style="margin-top:10px">WhatsApp öffnet dann den Chat mit dem fertigen Text, du tippst nur noch auf Senden (iPhone entsperrt). Die Liste reicht 12 Monate, das Alter ist darin schon ausgerechnet. Nach Änderungen oder spätestens in einem Jahr neu kopieren.</p>
+    <h2>Einstellungen</h2>
+    <div class="set card box">
+      <label class="f">Ländervorwahl für Nummern mit 0<input class="in" id="cc" inputmode="numeric" maxlength="4"></label>
+      <label class="f">Uhrzeit für neue Personen<select class="in" id="defTime"></select></label>
+    </div>
+  </section>
+  <div class="foot"><span id="saved"></span></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -164,6 +164,13 @@ h1{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:28px;letter-
   color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
 .qact:hover{background:var(--c);color:#fff}.qact:disabled{opacity:.5;cursor:default}
 @media (pointer:coarse){.qact{height:38px}}
+.more{margin-top:26px}
+.more>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:1px dashed var(--border2);border-radius:14px;color:var(--muted);cursor:pointer;font-weight:600;font-size:14px}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary .mn{flex:1;min-width:0;font-weight:500;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.more>summary svg{width:18px;height:18px;flex:none;transition:transform .2s}
+.more>summary:hover{border-color:var(--accent);color:var(--ink)}
+.more[open]>summary{border-style:solid;margin-bottom:14px}.more[open]>summary svg{transform:rotate(180deg)}
 /* Dialog */
 .ov{position:fixed;inset:0;background:rgba(10,13,20,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
 .ov.show{display:flex}
@@ -378,10 +385,16 @@ function render(){
   var list=APPS;
   if(!list.length){ $('tiles').innerHTML='<div class="note">Für dich ist noch kein Tool freigegeben. Frag '+esc((owner()||{}).name||'Alex')+', ob er dir etwas freischaltet.</div>'; return; }
   var withT=list.some(function(a){ var s=adapt(a.id,SUM[a.id]); return s&&(s.termine||(s.zeilen||[]).some(function(z){ return z&&z.due; })); });
-  var G=[], byG={}; list.forEach(function(a){ var g=a.gruppe||''; if(!byG[g]){ byG[g]=[]; G.push(g); } byG[g].push(a); });
+  /* Tools mit „eingeklappt“ (apps.json) liegen unten in „Weitere Tools“ – zu, bis man sie aufklappt; ihre Termine erscheinen trotzdem im Kalender */
+  var main=list.filter(function(a){ return !a.eingeklappt; }), more=list.filter(function(a){ return a.eingeklappt; });
+  var G=[], byG={}; main.forEach(function(a){ var g=a.gruppe||''; if(!byG[g]){ byG[g]=[]; G.push(g); } byG[g].push(a); });
   var h=withT?'<div class="bento">'+heuteTile(list)+'</div>':'';
   G.forEach(function(g,i){ var lab=G.length>1&&g; h+=(lab?'<h2 class="grp">'+esc(g)+'</h2>':'')+'<div class="bento"'+(lab||(!withT&&i===0)?'':' style="margin-top:14px"')+'>'+byG[g].map(tile).join('')+'</div>'; });
+  if(more.length) h+='<details class="more" id="more"'+(moreOpen()?' open':'')+'><summary><span>Weitere Tools</span><span class="mn">'+esc(more.map(function(a){ return a.kurz||a.titel; }).join(' · '))+'</span>'
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="bento">'+more.map(tile).join('')+'</div></details>';
   $('tiles').innerHTML=h; }
+function moreOpen(){ try{ return localStorage.getItem('pd_mehr')==='1'; }catch(e){ return false; } }
+document.addEventListener('toggle',function(e){ if(e.target&&e.target.id==='more') try{ localStorage.setItem('pd_mehr',e.target.open?'1':'0'); }catch(_){} },true);
 function load(){
   return Promise.all([fetch('/api/personen').then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(x){ if(x&&x.list&&x.list.length) P=x; })]
     .concat(APPS.map(function(a){ return fetch('/api/sum_'+a.id+'?t='+Date.now()).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(x){ SUM[a.id]=x; }); })))

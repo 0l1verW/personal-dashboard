@@ -160,6 +160,10 @@ Neuere BLS-Version selbst einspielen:
 
 Unter *Tag* trägt ein Knopf die Menge direkt als Getränk ein. Welche Knöpfe es gibt, stellst du unter *Ziele → Tagesziele → Trink-Knöpfe* ein: Menge in ml eingeben und *+ Knopf* tippen, mit × entfernen, *Standard* stellt 250 ml, 500 ml, 750 ml und 1 l wieder her. Bis zu 6 Knöpfe; andere Mengen gehen weiter über das ml-Feld. Die Einstellung gilt auf allen Geräten.
 
+### Geburtstagsgrüße per WhatsApp (Geburtstage)
+
+Das Tool *Geburtstage* liegt auf der Startseite ganz unten unter *Weitere Tools* (antippen zum Aufklappen). Kontakte vom iPhone als .vcf exportieren (Kontakte → Listen → Liste lange drücken → Exportieren, Felder Name, Telefon und Geburtstag) und mit *Kontakte importieren* übernehmen; .ics-Kalender und eingefügte Listen gehen auch. Je Person Uhrzeit und Nachricht wählen, Standardnachrichten unter *Nachrichten* bearbeiten (`{vorname}`, `{name}`, `{alter}`). Unter *Export* steht die Liste für die nächsten 12 Monate und die Anleitung für den iOS-Kurzbefehl samt Automationen. WhatsApp öffnet zur Uhrzeit den Chat mit dem fertigen Text; Senden tippst du selbst.
+
 ### Kalender-Abo (Aufgaben)
 
 Aufgaben → Einstellungen → *Kalender-Abo*. Die Adresse (`…/aufgaben.ics` oder je Person) in iOS unter *Einstellungen → Apps → Kalender → Kalender-Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen* eintragen. Offene Aufgaben mit Datum erscheinen mit Erinnerung. Das funktioniert nur im Heimnetz bzw. über das VPN. Private Aufgaben erscheinen nur im eigenen Kalender.

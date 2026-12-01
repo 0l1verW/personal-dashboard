@@ -80,6 +80,7 @@ python3 quellcode/training/mkicons.py dashboard/www/icons
 | `bg`, `bgZeit` | Startseite frischt die Kachel im Hintergrund auf (immer bzw. alle 20 Minuten) |
 | `archiv` | nur Einträge der letzten N Tage auf die Geräte geben (`sammlungen`, `feld`, `tage`, `tageJe`) |
 | `neu` | Markierung „neu“ auf der Startseite |
+| `eingeklappt` | `true`: Kachel liegt unten im zugeklappten Bereich „Weitere Tools“ (offen/zu merkt sich jedes Gerät); Termine erscheinen trotzdem im Kalender |
 
 ### Datenformat für `sync: "liste"`
 

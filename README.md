@@ -16,6 +16,7 @@ Ein selbst gehostetes Dashboard für den Raspberry Pi im Heimnetz. Ein kleiner P
 | **Haushaltsbuch** | Ausgaben per Schnellzeile, Budgets, Fixkosten, Auswertung |
 | **Training** | Krafttraining mit Vorlagen, Satz- und Pausen-Timer, Fortschritt |
 | **Einkaufsliste** | gemeinsame Liste nach Laden-Bereichen, „Oft gekauft“, CSV-Export |
+| **Geburtstage** | WhatsApp-Geburtstagsgrüße für ein Jahr planen, Liste für einen iPhone-Kurzbefehl (unter „Weitere Tools“) |
 
 Jedes Tool ist **eine** HTML-Datei. Sie läuft auch ohne Pi direkt im Browser (dann nur lokal, ohne Abgleich).
 

@@ -18,6 +18,7 @@ TOOLS = {                      # Quellordner -> Datei in dashboard/www
     'haushalt': 'Haushaltsbuch.html',
     'training': 'Training.html',
     'einkauf': 'Einkauf.html',
+    'geburtstage': 'Geburtstage.html',
 }
 
 
