@@ -385,6 +385,7 @@ function oft(){ const on=new Set(offen().map(i=>norm(i.name)));
    – von/bis dürfen fehlen (dann ganztägig), alle Textfelder sind optional. Die Abholinfos von REWE lassen sich einfügen (abhParse).
    Auf dem Pi schreibt die Liste daraus /einkauf.ics (PUT /api/ics_einkauf, nur Admins) – im Handy-Kalender abonnierbar. */
 const ABH_ZURUECK=60;   // so viele Tage alte Termine bleiben im Kalender stehen
+const ABH_ERINN=['-PT1H','-PT15M'];   // Erinnerungen vor Beginn (ganztägig: um 9 Uhr)
 const p2=n=>String(n).padStart(2,'0');
 const isoTag=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const abhTs=(a,t)=>new Date(a.datum+'T'+(t||'00:00')).getTime();
@@ -436,7 +437,8 @@ function icsText(){ const stamp=icsZ(Date.now()), ab=Date.now()-ABH_ZURUECK*864e
       'SUMMARY:'+icsEsc('Einkauf abholen'+(a.ort?' – '+a.ort:'')));
     if(a.ort) L.push('LOCATION:'+icsEsc(a.ort));
     const desc=[a.pin?'PIN: '+a.pin:'',a.nr?'Bestellnummer: '+a.nr:'',a.zahlung?'Zahlungsart: '+a.zahlung:'',a.notiz,a.wer?'eingetragen von '+pName(a.wer):''].filter(Boolean).join('\n'); if(desc) L.push('DESCRIPTION:'+icsEsc(desc));
-    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('Einkauf abholen'+(a.pin?' – PIN '+a.pin:'')),'TRIGGER:'+(a.von?'-PT1H':'PT9H'),'END:VALARM','END:VEVENT'); });
+    const al=icsEsc('Einkauf abholen'+(a.pin?' – PIN '+a.pin:''));
+    (a.von?ABH_ERINN:['PT9H']).forEach(tr=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+al,'TRIGGER:'+tr,'END:VALARM')); L.push('END:VEVENT'); });
   L.push('END:VCALENDAR'); return L.map(icsFold).join('\r\n')+'\r\n'; }
 let lastIcs='';
 const icsDarf=()=>!!window.__PI_SYNC&&(!ROLE||!!ROLE.admin);
@@ -526,7 +528,7 @@ function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
         <div class="fs"><label class="lt" for="aR">Bestellnummer</label><input class="in mono" id="aR" value="${esc(f.nr)}" autocomplete="off" autocapitalize="characters"></div></div>
       <div class="fs"><label class="lt" for="aZ">Zahlungsart</label><input class="in" id="aZ" value="${esc(f.zahlung)}" placeholder="z. B. Kreditkarte" autocomplete="off" list="zahlL"><datalist id="zahlL">${[...new Set(zahlungen().concat(['Kreditkarte','PayPal','Lastschrift','Bar/Karte im Markt']))].map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>
       <div class="fs"><label class="lt" for="aN">Notiz</label><input class="in" id="aN" value="${esc(f.notiz)}" placeholder="z. B. wer abholt" autocomplete="off"></div>
-      <p class="note">Ohne Uhrzeit steht der Termin ganztägig im Kalender. Erinnerung: 1 Stunde vorher (ganztägig: um 9 Uhr).${a&&a.wer?`<br>Eingetragen von ${esc(a.wer===me?'dir':pName(a.wer))}.`:''}</p>
+      <p class="note">Ohne Uhrzeit steht der Termin ganztägig im Kalender. Erinnerungen: 1 Stunde und 15 Minuten vorher (ganztägig: um 9 Uhr).${a&&a.wer?`<br>Eingetragen von ${esc(a.wer===me?'dir':pName(a.wer))}.`:''}</p>
     </div>
     <div class="df">${a?'<button class="btn dng" data-abhdel="1">Löschen</button>':''}<span class="sp"></span><button class="btn" data-abo="1">Kalender-Abo</button><button class="btn pri" data-abhsave="1">${a?'Speichern':'Eintragen'}</button></div>`; return; }
   if(s.m==='abo'){ const pi=!!window.__PI_SYNC;
@@ -534,7 +536,7 @@ function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
     <div class="db">${pi?`<p class="note">Alle Abholtermine als abonnierbarer Kalender – Änderungen erscheinen von selbst (der Kalender fragt etwa stündlich nach). Funktioniert, solange das Gerät im Heimnetz ist.</p>
       <div class="fl"><a class="btn pri" href="${esc(aboWebcal())}">Im Kalender abonnieren</a><button class="btn" data-abocp="1">Adresse kopieren</button></div>
       <div class="fs"><label class="lt" for="aboIn">Adresse</label><input class="in mono" id="aboIn" value="${esc(aboUrl())}" readonly></div>
-      <p class="note"><b>iPhone/iPad:</b> „Im Kalender abonnieren“ antippen – oder Einstellungen › Kalender › Accounts › Account hinzufügen › Andere › Kalenderabo hinzufügen und die Adresse einfügen.<br><b>Android/Google:</b> Google Kalender im Browser › Weitere Kalender › Per URL. <b>Outlook:</b> Kalender hinzufügen › Aus dem Internet abonnieren.</p>
+      <p class="note"><b>iPhone/iPad:</b> „Im Kalender abonnieren“ antippen – oder Einstellungen › Kalender › Accounts › Account hinzufügen › Andere › Kalenderabo hinzufügen und die Adresse einfügen.<br>Damit die Erinnerungen (1 Std. und 15 Min. vorher) sicher kommen: beim Abo „Hinweise entfernen“ ausschalten und unter Einstellungen › Mitteilungen › Kalender „Dringliche Mitteilungen“ einschalten – dann auch im Fokus-Modus.<br><b>Android/Google:</b> Google Kalender im Browser › Weitere Kalender › Per URL. <b>Outlook:</b> Kalender hinzufügen › Aus dem Internet abonnieren.</p>
       ${icsDarf()?'':'<p class="note">Der Kalender wird aktualisiert, sobald jemand mit Admin-Rechten die Einkaufsliste öffnet.</p>'}`
       :'<p class="note">Das Kalender-Abo gibt es nur, wenn die Einkaufsliste auf dem Pi läuft.</p>'}</div>`; return; }
   if(s.m==='set'){ const O=D.set.order;
