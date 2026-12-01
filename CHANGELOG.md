@@ -5,6 +5,7 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 ## Unveröffentlicht
 
 ### Hinzugefügt
+- Einkaufsliste: „Mehrere abhaken“ unter der Liste – alle offenen Artikel in einem Blatt auswählen (Alle/Keine, Abwählen, was es nicht gab) und auf einmal als gekauft abhaken, mit Rückgängig.
 - Einkaufsliste: Abholtermine (Datum, Uhrzeit von–bis, Adresse, PIN, Bestellnummer, Zahlungsart, Notiz; Abholinfos aus der Bestätigungsmail lassen sich einfügen und werden erkannt) über der Liste und als Kalender-Abo `/einkauf.ics` mit Erinnerungen 1 Stunde und 15 Minuten vorher; kommende Abholungen erscheinen auch im Monatskalender der Startseite.
 - Neues Tool „Geburtstage“: Import aus Kontakten (.vcf), Kalender (.ics) oder Liste, Uhrzeit und Nachricht je Person, bearbeitbare Standardnachrichten mit Platzhaltern, Liste für einen iPhone-Kurzbefehl, der zur Uhrzeit den WhatsApp-Chat mit dem fertigen Gruß öffnet. Kachel mit den nächsten Geburtstagen, Termine im Kalender.
 - Startseite: Tools mit `"eingeklappt": true` in `apps.json` liegen unten im zugeklappten Bereich „Weitere Tools“; offen/zu merkt sich jedes Gerät.

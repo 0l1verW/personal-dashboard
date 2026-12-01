@@ -168,6 +168,10 @@ Das Tool *Geburtstage* liegt auf der Startseite ganz unten unter *Weitere Tools*
 
 Aufgaben → Einstellungen → *Kalender-Abo*. Die Adresse (`…/aufgaben.ics` oder je Person) in iOS unter *Einstellungen → Apps → Kalender → Kalender-Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen* eintragen. Offene Aufgaben mit Datum erscheinen mit Erinnerung. Das funktioniert nur im Heimnetz bzw. über das VPN. Private Aufgaben erscheinen nur im eigenen Kalender.
 
+### Einkaufsliste: mehrere auf einmal abhaken
+
+Unter der Liste *Mehrere abhaken*: Alle offenen Artikel sind ausgewählt. Häkchen bei dem entfernen, was es nicht gab, dann *… als gekauft abhaken*. Die Artikel landen unter *Im Wagen*; *Rückgängig* im Hinweis holt sie zurück.
+
 ### Kalender-Abo (Abholtermine der Einkaufsliste)
 
 Einkaufsliste → *Abholung* → *+ Termin*: Datum, optional Uhrzeit von–bis, Adresse, PIN, Bestellnummer, Zahlungsart und Notiz. Schneller: den Text mit den Abholinfos aus der Bestellbestätigung in *Abholinfos einfügen* kopieren – die Felder füllen sich von selbst. Ein gespeicherter Termin zeigt oben *Beim Abholen zeigen* mit PIN und Bestellnummer. Unter *Kalender-Abo* steht die Adresse `…/einkauf.ics` mit einem Knopf zum direkten Abonnieren. Termine erscheinen mit Erinnerungen 1 Stunde und 15 Minuten vorher (ohne Uhrzeit ganztägig, Erinnerung um 9 Uhr). Am iPhone beim Abo *Hinweise entfernen* ausschalten und unter *Einstellungen › Mitteilungen › Kalender* *Dringliche Mitteilungen* einschalten, damit sie auch im Fokus-Modus erscheinen. Wie bei den Aufgaben aktualisiert sich der Kalender, wenn ein Admin-Gerät die Einkaufsliste öffnet oder ändert; abrufbar nur im Heimnetz bzw. über das VPN.

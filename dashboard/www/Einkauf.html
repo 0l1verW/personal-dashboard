@@ -352,15 +352,16 @@ function csvExport(liste){ const O=ladenSort((liste||offen()).slice());
 const csvName=()=>{ const d=new Date(); return 'einkauf-rewe-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.csv'; };
 /* Auswahl im Export-Blatt: beim Öffnen sind alle offenen Artikel gewählt. Abgewählte (z. B. im Shop-Warenkorb wieder entfernt)
    kommen nicht in die CSV und werden beim Abhaken ausgelassen. Was erst nach dem Öffnen eingetragen wird, bleibt außen vor. */
-const expAlle=()=>sheet&&sheet.m==='exp'?ladenSort(offen().filter(i=>sheet.ids.includes(i.id))):ladenSort(offen());
-const expWahl=()=>sheet&&sheet.m==='exp'?expAlle().filter(i=>sheet.sel.has(i.id)):expAlle();
+const SELM=()=>!!sheet&&(sheet.m==='exp'||sheet.m==='mehr');   // Blätter mit Auswahlliste: Export und „Mehrere abhaken“
+const expAlle=()=>SELM()?ladenSort(offen().filter(i=>sheet.ids.includes(i.id))):ladenSort(offen());
+const expWahl=()=>SELM()?expAlle().filter(i=>sheet.sel.has(i.id)):expAlle();
 const expCsv=()=>csvExport(expWahl());
-function openExp(){ const O=offen(); openSheet({m:'exp',ids:O.map(i=>i.id),sel:new Set(O.map(i=>i.id))}); }
-function expBtnTxt(n,t){ return !n?'Nichts ausgewählt':n===t?(t===1?'Als bestellt abhaken':`Alle ${t} als bestellt abhaken`):`${n} von ${t} als bestellt abhaken`; }
-function expUpdate(){ const A=expAlle(), W=expWahl(), ta=$('csvTa'), b=document.querySelector('[data-bestellt]'), z=$('expN'), all=document.querySelector('[data-selall]');
+function openExp(m){ const O=offen(); openSheet({m:m||'exp',ids:O.map(i=>i.id),sel:new Set(O.map(i=>i.id))}); }
+function expBtnTxt(n,t,w){ w=w||'bestellt'; return !n?'Nichts ausgewählt':n===t?(t===1?`Als ${w} abhaken`:`Alle ${t} als ${w} abhaken`):`${n} von ${t} als ${w} abhaken`; }
+function expUpdate(){ const A=expAlle(), W=expWahl(), ta=$('csvTa'), b=document.querySelector('[data-bestellt],[data-gekauft]'), z=$('expN'), all=document.querySelector('[data-selall]');
   if(ta) ta.value=expCsv();
   if(z) z.textContent=`${W.length} von ${A.length}`;
-  if(b){ b.textContent=expBtnTxt(W.length,A.length); b.disabled=!W.length; }
+  if(b){ b.textContent=expBtnTxt(W.length,A.length,sheet&&sheet.m==='mehr'?'gekauft':'bestellt'); b.disabled=!W.length; }
   if(all) all.textContent=W.length===A.length?'Keine':'Alle';
   ['csvdl','csvcp'].forEach(k=>{ const x=document.querySelector(`[data-${k}]`); if(x) x.disabled=!W.length; }); }
 function csvDownload(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([expCsv()],{type:'text/csv;charset=utf-8'})); a.download=csvName();
@@ -370,9 +371,9 @@ function csvCopy(){ const t=expCsv(), ta=$('csvTa');
   const alt=()=>{ if(!ta) return toast('Kopieren nicht möglich'); ta.focus(); ta.select(); ta.setSelectionRange(0,t.length); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} toast(ok?'CSV kopiert':'Text ist markiert – jetzt kopieren'); };
   if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(t).then(()=>toast('CSV kopiert')).catch(alt); else alt(); }
 /* Nach der Bestellung: die ausgewählten Artikel als bestellt abhaken (mit Rückgängig) */
-function alleBestellt(liste){ const O=(liste||offen()).filter(i=>i&&!i.del&&i.status==='offen'); if(!O.length) return; const was=O.map(i=>JSON.parse(JSON.stringify(i))), now=Date.now();
-  O.forEach(i=>{ i.status='gekauft'; i.gekauftVon=me||''; i.gekauftAm=now; i.bestellt=1; put('items',i); artCount(i,1); }); save(); closeSheet();
-  toast(`${O.length} Artikel als bestellt abgehakt`,()=>{ was.forEach(w=>{ D.items[w.id]=w; put('items',D.items[w.id]); artCount(w,-1); }); save(); render(); }); }
+function alleBestellt(liste,nurGekauft){ const O=(liste||offen()).filter(i=>i&&!i.del&&i.status==='offen'); if(!O.length) return; const was=O.map(i=>JSON.parse(JSON.stringify(i))), now=Date.now();
+  O.forEach(i=>{ i.status='gekauft'; i.gekauftVon=me||''; i.gekauftAm=now; if(nurGekauft) delete i.bestellt; else i.bestellt=1; put('items',i); artCount(i,1); }); save(); closeSheet();
+  toast(`${O.length} Artikel als ${nurGekauft?'gekauft':'bestellt'} abgehakt`,()=>{ was.forEach(w=>{ D.items[w.id]=w; put('items',D.items[w.id]); artCount(w,-1); }); save(); render(); }); }
 function aufraeumen(){ const G=gekaufte(); G.forEach(i=>rm('items',i.id)); save(); render(); toast(G.length===1?'1 gekaufter Artikel entfernt':`${G.length} gekaufte Artikel entfernt`); }
 /* Oft gekauft: zuerst, was am häufigsten gekauft wurde; ohne Verlauf ein paar übliche Artikel */
 const START=['Milch','Brot','Eier','Butter','Bananen','Äpfel','Käse','Joghurt','Nudeln','Klopapier'];
@@ -477,7 +478,7 @@ function render(){ if(!D) return; const O=offen(), W=imWagen(), G=gekaufte(), ed
     h+=`<section class="sec"><h2>${esc(BL[b])}<span class="n">${L.length}</span></h2><div class="list">${L.map(row).join('')}</div></section>`; });
   if(!O.length) h+=`<div class="card" style="margin-top:16px"><div class="empty">${W.length?'Alles im Wagen.':'Die Liste ist leer.'}${ed?' Oben eintippen, was fehlt – mehrere Artikel mit Komma.':''}</div></div>`;
   if(W.length) h+=`<section class="sec wagen"><h2>Im Wagen<span class="n">${W.length}</span></h2><div class="list">${W.map(row).join('')}</div></section>`;
-  if((G.length||O.length)&&ed) h+=`<div class="row2">${O.length?'<button class="btn sm" data-exp="1">Export für Online-Bestellung</button>':''}${G.length?`<button class="btn sm" data-clear="1">Gekaufte entfernen (${G.length})</button>`:''}</div>`;
+  if((G.length||O.length)&&ed) h+=`<div class="row2">${O.length>1?'<button class="btn sm" data-mehr="1">Mehrere abhaken</button>':''}${O.length?'<button class="btn sm" data-exp="1">Export für Online-Bestellung</button>':''}${G.length?`<button class="btn sm" data-clear="1">Gekaufte entfernen (${G.length})</button>`:''}</div>`;
   const a=document.activeElement, keep=a&&a.id==='qa', pos=keep?a.selectionStart:0;
   $('main').innerHTML=h; lastAdd=[];
   if(keep){ const q=$('qa'); if(q){ q.focus(); try{ q.setSelectionRange(pos,pos); }catch(_){} } }
@@ -514,6 +515,12 @@ function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
       <div class="fs"><label class="lt" for="csvTa">Inhalt</label><textarea class="in csv" id="csvTa" readonly rows="7" spellcheck="false">${esc(t)}</textarea></div>
       <p class="note">Nach der Bestellung: Häkchen bei allem entfernen, was nicht bestellt wurde (z. B. aus dem Warenkorb genommen), dann abhaken. Die abgehakten Artikel landen unter „Im Wagen“ und zählen für „Oft gekauft“, der Rest bleibt auf der Liste.</p></div>
     <div class="df"><span class="sp"></span><button class="btn" data-bestellt="1"${leer}>${expBtnTxt(W.length,A.length)}</button></div>`; return; }
+  if(s.m==='mehr'){ const A=expAlle(), W=expWahl(), leer=!W.length?' disabled':'';
+    d.innerHTML=`<div class="dh"><h3 id="dlgT">Mehrere abhaken</h3><button class="x" data-close="1" aria-label="Schließen">×</button></div>
+    <div class="db"><p class="note">Alles, was im Wagen liegt, auf einmal abhaken. Häkchen bei dem entfernen, was du nicht bekommen hast – das bleibt auf der Liste.</p>
+      <div class="fs"><div class="lrow"><span class="lt" id="expL">Gekauft · <span id="expN">${W.length} von ${A.length}</span></span><button class="btn sm" data-selall="1">${W.length===A.length?'Keine':'Alle'}</button></div>
+        ${A.length?`<div class="sl" role="group" aria-labelledby="expL">${A.map(i=>`<label><input type="checkbox" data-sel="${esc(i.id)}"${s.sel.has(i.id)?' checked':''}><span class="tx">${esc(i.name)}${i.menge?`<span class="mg">${esc(i.menge)}</span>`:''}<span class="no">${esc(BL[i.ber])}${i.marke?' · '+esc(i.marke):''}${i.notiz?' · '+esc(i.notiz):''}</span></span></label>`).join('')}</div>`:'<p class="note">Keine offenen Artikel mehr.</p>'}</div></div>
+    <div class="df"><span class="sp"></span><button class="btn pri" data-gekauft="1"${leer}>${expBtnTxt(W.length,A.length,'gekauft')}</button></div>`; return; }
   if(s.m==='abh'){ const a=s.id?D.abh[s.id]:null; if(s.id&&(!a||a.del)) return closeSheet();
     const f={datum:isoTag(new Date(Date.now()+864e5)),von:'',bis:'',ort:orte()[0]||'',pin:'',nr:'',zahlung:zahlungen()[0]||'',notiz:'',...(a||{})};
     d.innerHTML=`<div class="dh"><h3 id="dlgT">${a?'Abholtermin':'Neuer Abholtermin'}</h3><button class="x" data-close="1" aria-label="Schließen">×</button></div>
@@ -577,13 +584,15 @@ document.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b
   if(ds.edit) return openSheet({m:'edit',id:ds.edit});
   if(ds.clear) return aufraeumen();
   if(ds.exp) return openExp();
+  if(ds.mehr) return openExp('mehr');
+  if(ds.gekauft){ const W=expWahl(); if(!W.length) return toast('Nichts ausgewählt'); return alleBestellt(W,true); }
   if(ds.csvdl) return csvDownload();
   if(ds.csvcp) return csvCopy();
   if(ds.bestellt){ const W=expWahl(), A=expAlle(); if(!W.length) return toast('Nichts ausgewählt');
     if(!confirm(W.length===A.length?(W.length===1?`„${W[0].name}“ als bestellt abhaken?`:`Alle ${W.length} Artikel als bestellt abhaken?`)
       :`${W.length} von ${A.length} Artikeln als bestellt abhaken? Die ${A.length-W.length} abgewählten bleiben auf der Liste.`)) return;
     return alleBestellt(W); }
-  if(ds.selall&&sheet&&sheet.m==='exp'){ const A=expAlle(), alle=A.every(i=>sheet.sel.has(i.id));
+  if(ds.selall&&SELM()){ const A=expAlle(), alle=A.every(i=>sheet.sel.has(i.id));
     sheet.sel=new Set(alle?[]:A.map(i=>i.id)); document.querySelectorAll('[data-sel]').forEach(c=>{ c.checked=sheet.sel.has(c.dataset.sel); }); return expUpdate(); }
   if(ds.abhneu) return openSheet({m:'abh',id:null});
   if(ds.abh) return openSheet({m:'abh',id:ds.abh});
@@ -612,7 +621,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b
 document.addEventListener('input',e=>{ if(e.target.id==='aX'){ const v=e.target.value; if(/PIN|Bestellnummer|Abholtermin|\d{1,2}\.\d{1,2}\.\d{4}/i.test(v)) abhEinfuegen(v); return; }
   if(e.target.id==='eB'){ const l=$('eOkL'); if(l) l.hidden=!e.target.value.trim(); return; }
   if(e.target.id==='qa'){ qa=e.target.value; const p=$('pv'); if(p) p.innerHTML=qaPreview(); } });
-document.addEventListener('change',e=>{ const c=e.target; if(!c.dataset||c.dataset.sel==null||!sheet||sheet.m!=='exp') return;
+document.addEventListener('change',e=>{ const c=e.target; if(!c.dataset||c.dataset.sel==null||!SELM()) return;
   if(c.checked) sheet.sel.add(c.dataset.sel); else sheet.sel.delete(c.dataset.sel); expUpdate(); });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&sheet) return closeSheet();
@@ -650,7 +659,7 @@ function cleanup(){ if(!canEdit()) return; const alt=gekaufte().filter(i=>Date.n
   /* Änderungen anderer Geräte (sync.js meldet sie als storage-Ereignis): neu zeichnen, außer es ist gerade ein Blatt offen */
   window.addEventListener('storage',e=>{ if(e.key!==KEY||!e.newValue) return; let x=null; try{ x=JSON.parse(e.newValue); }catch(_){} if(!x) return; D=normalize(x);
     if(!sheet) render(); else if(sheet.m==='set') drawSheet();
-    else if(sheet.m==='exp'){ const L=document.querySelectorAll('[data-sel]'), A=expAlle();   // Liste nur neu zeichnen, wenn sich Artikel geändert haben
+    else if(SELM()){ const L=document.querySelectorAll('[data-sel]'), A=expAlle();   // Liste nur neu zeichnen, wenn sich Artikel geändert haben
       if(L.length!==A.length||A.some((i,k)=>L[k].dataset.sel!==i.id)){ const db=document.querySelector('.db'), y=db?db.scrollTop:0; drawSheet(); const n=document.querySelector('.db'); if(n) n.scrollTop=y; } else expUpdate(); } });
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&!sheet) render(); });
 })();
