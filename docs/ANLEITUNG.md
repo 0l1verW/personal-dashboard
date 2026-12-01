@@ -170,7 +170,7 @@ Aufgaben → Einstellungen → *Kalender-Abo*. Die Adresse (`…/aufgaben.ics` o
 
 ### Kalender-Abo (Abholtermine der Einkaufsliste)
 
-Einkaufsliste → *Abholung* → *+ Termin*: Datum, optional Uhrzeit von–bis, Markt und Notiz (z. B. Bestellnummer). Unter *Kalender-Abo* steht die Adresse `…/einkauf.ics` mit einem Knopf zum direkten Abonnieren. Termine erscheinen mit Erinnerung 1 Stunde vorher (ohne Uhrzeit ganztägig, Erinnerung um 9 Uhr). Wie bei den Aufgaben aktualisiert sich der Kalender, wenn ein Admin-Gerät die Einkaufsliste öffnet oder ändert; abrufbar nur im Heimnetz bzw. über das VPN.
+Einkaufsliste → *Abholung* → *+ Termin*: Datum, optional Uhrzeit von–bis, Adresse, PIN, Bestellnummer, Zahlungsart und Notiz. Schneller: den Text mit den Abholinfos aus der Bestellbestätigung in *Abholinfos einfügen* kopieren – die Felder füllen sich von selbst. Ein gespeicherter Termin zeigt oben *Beim Abholen zeigen* mit PIN und Bestellnummer. Unter *Kalender-Abo* steht die Adresse `…/einkauf.ics` mit einem Knopf zum direkten Abonnieren. Termine erscheinen mit Erinnerung 1 Stunde vorher (ohne Uhrzeit ganztägig, Erinnerung um 9 Uhr). Wie bei den Aufgaben aktualisiert sich der Kalender, wenn ein Admin-Gerät die Einkaufsliste öffnet oder ändert; abrufbar nur im Heimnetz bzw. über das VPN.
 
 ### Aktive Kalorien von Garmin / Apple Health
 
