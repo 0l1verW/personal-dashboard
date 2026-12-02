@@ -5,6 +5,5 @@
  {"id": "essen", "datei": "Ernaehrung.html", "titel": "Ernährung", "kurz": "Essen", "gruppe": "Alltag", "farbe": "#16A85A", "kachel": "2x2", "keys": ["ernaehrung_v1"], "sync": "liste", "neu": true, "addon": "addons/essen-sum.js", "archiv": {"sammlungen": ["log", "water", "burn", "weight", "mass"], "feld": "datum", "tage": 120, "tageJe": {"weight": 730, "mass": 730}}},
  {"id": "einkauf", "datei": "Einkauf.html", "titel": "Einkaufsliste", "kurz": "Einkauf", "gruppe": "Alltag", "farbe": "#C2720C", "kachel": "2x2", "keys": ["einkauf_v1"], "sync": "liste", "familie": true, "neu": true},
  {"id": "haushalt", "datei": "Haushaltsbuch.html", "titel": "Haushaltsbuch", "kurz": "Geld", "gruppe": "Alltag", "farbe": "#0E7C86", "kachel": "2x2", "keys": ["haushalt_v1"], "sync": "liste", "neu": true},
- {"id": "training", "datei": "Training.html", "titel": "Training", "kurz": "Training", "gruppe": "Sport", "farbe": "#C2255C", "kachel": "2x2", "keys": ["training_v1"], "sync": "liste", "neu": true, "bg": true},
- {"id": "geburtstage", "datei": "Geburtstage.html", "titel": "Geburtstage", "kurz": "Geburtstage", "gruppe": "Weitere", "farbe": "#A23FBF", "kachel": "2x1", "keys": ["geburtstage_v1"], "sync": "ganz", "neu": true, "bg": true, "eingeklappt": true}
+ {"id": "training", "datei": "Training.html", "titel": "Training", "kurz": "Training", "gruppe": "Sport", "farbe": "#C2255C", "kachel": "2x2", "keys": ["training_v1"], "sync": "liste", "neu": true, "bg": true}
 ]
