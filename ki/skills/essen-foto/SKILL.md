@@ -52,7 +52,7 @@ Außer dem Namen keine Überschrift, keine Einleitung, keine Makro-Spalten, kein
 - **Im ersten Objekt** steht zusätzlich `m`: der Name des Gerichts (max. 60 Zeichen, gleich wie über der Tabelle). Nur einmal, nicht in jedem Objekt. Das Tool fasst damit alle Teile zu einer Mahlzeit zusammen.
 - Pflicht je Objekt: `t` (Name, max. 60 Zeichen, deutsch, mit Zubereitung), `g` (Gramm, Zahl) – **bei Getränken stattdessen `ml`** (Milliliter, kein `g`) –, `kcal`.
 - Getränke (Wasser, Schorle, Saft, Limo, Cola, Kaffee, Tee, Milch, Bier, Wein …) immer mit `ml`: Das Tool zeigt sie dann in ml und zählt alkoholfreie Getränke automatisch zum Trinken. Bei Alkohol zusätzlich `alk` (Gramm Alkohol) angeben. In der Tabelle die Menge dann als „300 ml“ schreiben.
-- Immer mit angeben: `p` (Eiweiß g), `kh` (Kohlenhydrate g), `f` (Fett g), `sfa` (gesättigte Fettsäuren g, höchstens so viel wie `f`). Wenn schätzbar: `bal` (Ballaststoffe g), `zucker` (g), `salz` (g), `alk` (Alkohol g).
+- Immer mit angeben: `p` (Eiweiß g), `kh` (Kohlenhydrate g), `zucker` (davon Zucker g, höchstens so viel wie `kh`), `f` (Fett g), `sfa` (gesättigte Fettsäuren g, höchstens so viel wie `f`), `bal` (Ballaststoffe g), `salz` (g) – das Dashboard addiert sie je Mahlzeit; 0 ist erlaubt, wenn wirklich nichts drin ist. Bei Alkohol zusätzlich `alk` (Gramm).
 - Zahlen mit Punkt als Dezimaltrenner, keine Einheiten, keine Anführungszeichen um Zahlen. kcal ganzzahlig, Gramm-Werte mit höchstens 1 Nachkommastelle (Salz 2).
 - Werte gelten für die geschätzte Menge `g`, **nicht** je 100 g.
 - Keine Mikronährstoffe (Vitamine, Mineralstoffe) erfinden – aus einem Foto nicht seriös schätzbar.
