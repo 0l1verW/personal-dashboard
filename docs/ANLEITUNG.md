@@ -100,9 +100,16 @@ Weitere Regeln:
 
 Der Pi sichert auf drei Ebenen:
 
-1. **Tageskopien** je Tool in `dashboard/data/backups/`. Vor der ersten Änderung des Tages entsteht eine Kopie; die letzten 60 bleiben.
-2. **Komplettsicherung** (ZIP mit allen Daten) einmal täglich, standardmäßig um 03:30. Ziel ist die SD-Karte (`data/sicherungen/`) oder ein USB-Stick. Den Stick unter `/system` → *Wohin und wann* wählen; er muss unter `/media/…` oder `/mnt/…` eingehängt sein. Fehlt er, sichert der Pi auf die SD-Karte und sagt Bescheid.
-3. **Download auf den PC:** `/system` → *Herunterladen*. Diese Datei selbst aufheben (z. B. in einem Cloud-Ordner), denn sie schützt auch bei Defekt oder Diebstahl des Pi. Das Dashboard erinnert nach 35 Tagen daran.
+1. **Tageskopien** je Tool in `dashboard/data/backups/`. Vor der ersten Änderung des Tages entsteht eine Kopie; standardmäßig bleiben 60 Tage.
+2. **Komplettsicherung** (ZIP mit allen Daten), standardmäßig jede Nacht um 03:30; auf der SD-Karte bleiben 14, auf dem USB-Stick 60. Ziel ist die SD-Karte (`data/sicherungen/`) oder ein USB-Stick. Den Stick unter `/system` → *Wohin, wann und wie lange* wählen; er muss unter `/media/…` oder `/mnt/…` eingehängt sein. Fehlt er, sichert der Pi auf die SD-Karte und sagt Bescheid.
+3. **Download auf den PC:** `/system` → *Herunterladen*. Diese Datei selbst aufheben (z. B. in einem Cloud-Ordner), denn sie schützt auch bei Defekt oder Diebstahl des Pi. Das Dashboard erinnert standardmäßig nach 35 Tagen daran.
+
+**Einstellen:** `/system` → *Wohin, wann und wie lange*:
+- Komplettsicherung automatisch an/aus, jede Nacht, alle 2 oder 3 Tage oder einmal pro Woche, Uhrzeit.
+- Wie viele Komplettsicherungen auf der SD-Karte (1–90) und auf dem USB-Stick (1–365) bleiben. Ältere löscht die nächste Sicherung. Die Sicherungen vor einer Wiederherstellung zählen extra (immer die letzten 5).
+- Tageskopien je Tool an/aus und wie viele Tage sie bleiben (1–365). Ausschalten lässt vorhandene Kopien liegen.
+- Nach wie vielen Tagen ohne Download die Erinnerung kommt (0 = nie).
+- *Standardwerte* setzt alles zurück, das Sicherungsziel bleibt.
 
 **Wiederherstellen** (nur Besitzer): `/system` → *Vorhandene Sicherungen* → *Zurückspielen*, oder *Aus Datei zurückspielen …* mit einer heruntergeladenen ZIP. Vorher sichert der Pi den aktuellen Stand. Die Geräte verwerfen danach ihre lokale Kopie und laden den wiederhergestellten Stand.
 

@@ -56,7 +56,13 @@ h2 small{font:500 12.5px Inter,sans-serif;color:var(--muted);margin-left:auto}
 .sw input{appearance:none;width:46px;height:28px;border-radius:99px;background:var(--card3);border:1px solid var(--border2);position:relative;cursor:pointer;transition:background .15s;flex:none}
 .sw input::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
 .sw input:checked{background:var(--accent);border-color:var(--accent)}.sw input:checked::after{left:20px}
-input[type=time]{padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card2);min-height:40px}
+input[type=time],input[type=number],select{padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card2);min-height:40px}
+input[type=number]{width:84px;font-family:"JetBrains Mono",ui-monospace,monospace;text-align:right}
+.cfg{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--border);padding-top:12px}
+.cfg h3{font-size:14px;font-weight:700}
+.cfg .row .hint{flex:1 1 100%}
+.std{font-size:12px;color:var(--muted)}
+@media (pointer:coarse){input[type=number],input[type=time],select{min-height:44px;font-size:16px}}
 .list{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;overflow:hidden}
 .li{display:flex;align-items:center;gap:10px;padding:8px 10px;flex-wrap:wrap}
 .li+.li{border-top:1px solid var(--border)}
@@ -91,10 +97,27 @@ input[type=time]{padding:8px 10px;border:1px solid var(--border);border-radius:1
     <div class="row"><button class="btn pri" id="now">Jetzt sichern</button><a class="btn" id="dl" href="/api/system_download">Herunterladen (.zip)</a><span class="hint dlinfo" id="dlinfo"></span></div>
     <p class="hint">Gesichert wird alles: alle Tools, Personen, Rechte, PINs/Passwörter, Kurzinfos und Kalender-Abos. Die ZIP-Datei selbst aufheben (nur sie lässt sich zurückspielen) und den Download-Ordner in eine Cloud legen (OneDrive/iCloud) – wegen Brand oder Diebstahl.</p>
   </section>
-  <section class="card" aria-labelledby="h3o"><h2 id="h3o">Wohin und wann</h2>
+  <section class="card" aria-labelledby="h3o"><h2 id="h3o">Wohin, wann und wie lange</h2>
     <div class="opts" id="ziele" role="radiogroup" aria-label="Sicherungsziel"></div>
     <div id="usbhint"></div>
-    <div class="row"><label class="sw"><input type="checkbox" id="auto"> Jede Nacht automatisch</label><span class="hint">um</span><input type="time" id="uhr" aria-label="Uhrzeit"></div>
+    <div class="cfg"><h3>Komplettsicherung (ZIP)</h3>
+      <div class="row"><label class="sw"><input type="checkbox" id="auto"> Automatisch</label>
+        <select id="iv" aria-label="Wie oft"><option value="1">jede Nacht</option><option value="2">alle 2 Tage</option><option value="3">alle 3 Tage</option><option value="7">einmal pro Woche</option></select>
+        <span class="hint" style="flex:none">um</span><input type="time" id="uhr" aria-label="Uhrzeit"></div>
+      <div class="row"><span>Behalten:</span><input type="number" id="hSd" data-cfg="haltenSd" min="1" max="90" inputmode="numeric" aria-label="Anzahl auf der SD-Karte"><span>auf der SD-Karte,</span>
+        <input type="number" id="hUsb" data-cfg="haltenUsb" min="1" max="365" inputmode="numeric" aria-label="Anzahl auf dem USB-Stick"><span>auf dem USB-Stick</span>
+        <span class="hint">Die neuesten so vielen bleiben, Ältere löscht die nächste Sicherung. Sicherungen „vor einer Wiederherstellung“ zählen extra (immer die letzten 5).</span></div>
+    </div>
+    <div class="cfg"><h3>Tageskopien je Tool</h3>
+      <div class="row"><label class="sw"><input type="checkbox" id="tk"> Vor der ersten Änderung des Tages eine Kopie</label></div>
+      <div class="row" id="tkRow"><span>Behalten für</span><input type="number" id="tT" data-cfg="tageTage" min="1" max="365" inputmode="numeric" aria-label="Tage"><span>Tage</span>
+        <span class="hint">Liegen im Ordner <code style="display:inline;padding:1px 5px">data/backups</code>, eine Datei pro Tool und Tag. Damit holst du in einem Tool den Stand eines früheren Tages zurück (im Tool unter „Backup einlesen“). Kürzer gestellt: Älteres wird bei der nächsten Änderung im jeweiligen Tool gelöscht.</span></div>
+    </div>
+    <div class="cfg"><h3>Erinnerung zum Herunterladen</h3>
+      <div class="row"><span>Erinnern, wenn die letzte heruntergeladene Sicherung älter ist als</span><input type="number" id="dT" data-cfg="downloadTage" min="0" max="365" inputmode="numeric" aria-label="Tage"><span>Tage</span>
+        <span class="hint">0 = keine Erinnerung. Nur der Besitzer sieht sie.</span></div>
+      <div class="row"><button class="btn sm" id="std">Standardwerte</button><span class="std" id="stdT"></span></div>
+    </div>
   </section>
   <section class="card" aria-labelledby="h4l"><h2 id="h4l">Vorhandene Sicherungen <small id="cnt"></small></h2>
     <div class="list" id="list"></div>
@@ -141,7 +164,7 @@ function drawZustand(){ var z=D.zustand, H=D.hinweise;
   $('tools').innerHTML=z.tools.map(function(x){ return '<span><i style="background:'+esc(x.farbe||'#7D8597')+'"></i>'+esc(x.titel)+': '+(x.geaendert?'zuletzt '+esc(fWhen(x.geaendert)):'noch keine Daten')+'</span>'; }).join(''); }
 function drawSich(){ var S=D.sicherung, L=S.letzte;
   $('last').innerHTML='<div class="big"><span>Letzte Komplettsicherung</span>'+(L?(L.ok?'<b>'+esc(fWhen(L.ts))+'</b><span>'+(L.ort==='usb'?'auf dem USB-Stick':'auf der SD-Karte')+' · '+fB(L.groesse)+' · '+L.dateien+' Dateien'+(L.grund==='manuell'?' · von Hand':'')+'</span>':'<b style="color:var(--bad)">fehlgeschlagen</b><span>'+esc(fWhen(L.ts)+' – '+(L.fehler||''))+'</span>'):'<b>noch keine</b><span>'+S.dateien+' Dateien warten auf die erste Sicherung</span>')+'</div>';
-  var dlT=S.download?Math.floor((Date.now()-S.download)/864e5):null, dlAlt=dlT==null||dlT>(S.downloadTage||35);
+  var dlT=S.download?Math.floor((Date.now()-S.download)/864e5):null, dlAlt=!!S.downloadTage&&(dlT==null||dlT>S.downloadTage);
   $('dlinfo').textContent=S.download?'Zuletzt heruntergeladen: '+fWhen(S.download)+(dlT>=2?' (vor '+dlT+' Tagen)':''):'Noch nie heruntergeladen';
   $('dlinfo').classList.toggle('alt',D.besitzer&&dlAlt);
   var Z=[{pfad:'',name:'SD-Karte im Pi',s:'immer vorhanden – hilft nicht, wenn die Karte kaputtgeht'}].concat(S.ziele.map(function(u){ return {pfad:u.pfad,name:'USB: '+u.name,s:fB(u.frei)+' frei von '+fB(u.gesamt)}; }));
@@ -149,7 +172,10 @@ function drawSich(){ var S=D.sicherung, L=S.letzte;
   $('ziele').innerHTML=Z.map(function(x){ return '<button class="opt" role="radio" data-ziel="'+esc(x.pfad)+'" aria-pressed="'+(S.ziel===x.pfad)+'" aria-checked="'+(S.ziel===x.pfad)+'"'+(x.miss?' disabled':'')+'><span class="rd"></span><b>'+esc(x.name)+'</b><span class="s">'+esc(x.s)+'</span></button>'; }).join('');
   $('usbhint').innerHTML=S.ziele.length?'':'<p class="hint">Kein USB-Stick gefunden. Stick einstecken – auf dem Pi-Desktop wird er automatisch eingebunden. Bei Raspberry Pi OS <b>Lite</b> einmalig auf dem Pi (Stick mit Namen <b>SICHERUNG</b>, FAT/exFAT):'
     +'<span class="code">sudo mkdir -p /mnt/usb && echo "LABEL=SICHERUNG /mnt/usb auto defaults,nofail,uid=$(id -u),gid=$(id -g) 0 0" | sudo tee -a /etc/fstab && sudo systemctl daemon-reload && sudo mount -a</span></p>';
-  if(document.activeElement!==$('uhr')) $('uhr').value=S.uhrzeit; $('auto').checked=!!S.auto;
+  if(document.activeElement!==$('uhr')) $('uhr').value=S.uhrzeit; $('auto').checked=!!S.auto; $('iv').value=String(S.intervall); $('iv').disabled=$('uhr').disabled=!S.auto;
+  [['hSd','haltenSd'],['hUsb','haltenUsb'],['tT','tageTage'],['dT','downloadTage']].forEach(function(a){ if(document.activeElement!==$(a[0])) $(a[0]).value=S[a[1]]; });
+  $('tk').checked=!!S.tageskopien; $('tT').disabled=!S.tageskopien; $('tkRow').style.opacity=S.tageskopien?1:.5;
+  var St=S.std||{}; $('stdT').textContent='Standard: jede Nacht um '+St.uhrzeit+', '+St.haltenSd+' auf SD, '+St.haltenUsb+' auf USB, Tageskopien '+St.tageTage+' Tage, Erinnerung nach '+St.downloadTage+' Tagen';
   $('cnt').textContent=S.liste.length?S.liste.length+' Stück':'';
   $('list').innerHTML=S.liste.length?S.liste.map(function(x){ var vor=/-vorher\.zip$/.test(x.name), man=/-manuell\.zip$/.test(x.name);
       return '<div class="li"><div class="w"><b>'+esc(fWhen(x.ts))+'</b><span>'+fB(x.groesse)+(vor?' · Stand vor einer Wiederherstellung':/-update\.zip$/.test(x.name)?' · vor einem Programm-Update':man?' · von Hand':'')+'</span></div>'
@@ -188,7 +214,8 @@ function waitRestart(){ UPD.wait='Pi startet mit dem neuen Programm neu …'; dr
 function pick(kind,name,data){ UPD={kind:kind,name:name,data:data}; busy=true; $('upd').disabled=true; UPD.wait='Wird geprüft …'; drawPlan();
   updSend(false).then(function(r){ busy=false; UPD.wait=null; $('upd').disabled=false; if(!r.ok){ UPD.err=r.x.error||'Fehler'; UPD.log=r.x.log; } else UPD.plan=r.x; drawPlan(); })
     .catch(function(){ busy=false; UPD.wait=null; UPD.err='Pi nicht erreichbar'; drawPlan(); }); }
-function setCfg(o){ return req('POST','/api/system_einstellung',JSON.stringify(o)).then(function(r){ if(!r.ok) return r.json().then(function(x){ toast(x.error||'Fehler'); }); return load(); }); }
+function setCfg(o){ return req('POST','/api/system_einstellung',JSON.stringify(o)).then(function(r){ if(!r.ok) return r.json().then(function(x){ toast(x.error||'Fehler'); return Promise.resolve(load()).then(function(){ return false; }); });
+  return Promise.resolve(load()).then(function(){ return true; }); }).catch(function(){ toast('Pi nicht erreichbar'); return false; }); }
 function restore(body,ct,label){
   if(!confirm('„'+label+'“ zurückspielen?\n\nDer jetzige Stand aller Tools, Personen und PINs wird durch die Sicherung ersetzt. Der aktuelle Stand wird vorher automatisch gesichert. Alle Geräte laden beim nächsten Öffnen den zurückgespielten Stand.')) return;
   busy=true; toast('Wird zurückgespielt …',10000);
@@ -217,6 +244,17 @@ document.addEventListener('click',function(e){ var t=e.target.closest('button');
 document.addEventListener('click',function(e){ if(e.target.closest('#dl,a[href^="/api/system_datei"]')) setTimeout(load,2500); });   // Download merkt sich der Pi – Hinweis danach neu laden
 $('ufile').addEventListener('change',function(){ var f=this.files[0]; if(!f) return; this.value=''; f.arrayBuffer().then(function(b){ pick('update',f.name,b); }); });
 $('auto').addEventListener('change',function(){ setCfg({auto:this.checked}); });
+$('iv').addEventListener('change',function(){ setCfg({intervall:+this.value}).then(function(ok){ if(ok) toast('Gespeichert'); }); });
+$('tk').addEventListener('change',function(){ var on=this.checked;
+  if(!on&&!confirm('Tageskopien ausschalten?\n\nDann gibt es keine Kopie mehr vom Vortag einzelner Tools – nur noch die Komplettsicherungen. Vorhandene Kopien bleiben liegen.')){ this.checked=true; return; }
+  setCfg({tageskopien:on}).then(function(ok){ if(ok) toast(on?'Tageskopien an':'Tageskopien aus'); }); });
+document.querySelectorAll('[data-cfg]').forEach(function(i){ i.addEventListener('change',function(){ var k=i.dataset.cfg, v=Math.round(+i.value), S=D.sicherung, lo=+i.min, hi=+i.max;
+  if(i.value===''||isNaN(v)||v<lo||v>hi){ toast('Bitte eine Zahl von '+lo+' bis '+hi); i.value=S[k]; return; }
+  if(v===S[k]) return;
+  if(k!=='downloadTage'&&v<S[k]&&!confirm((k==='tageTage'?'Tageskopien älter als '+v+' Tage':'Komplettsicherungen über die neuesten '+v+' hinaus')+' werden '+(k==='tageTage'?'bei der nächsten Änderung im jeweiligen Tool':'bei der nächsten Sicherung')+' gelöscht. Weiter?')){ i.value=S[k]; return; }
+  var o={}; o[k]=v; setCfg(o).then(function(ok){ if(ok) toast('Gespeichert'); }); }); });
+$('std').addEventListener('click',function(){ var St=D.sicherung.std; if(!confirm('Alle Werte auf den Standard zurücksetzen? Das Sicherungsziel bleibt.')) return;
+  setCfg({auto:St.auto,uhrzeit:St.uhrzeit,intervall:St.intervall,haltenSd:St.haltenSd,haltenUsb:St.haltenUsb,tageskopien:St.tageskopien,tageTage:St.tageTage,downloadTage:St.downloadTage}).then(function(ok){ if(ok) toast('Standardwerte gesetzt'); }); });
 $('uhr').addEventListener('change',function(){ if(this.value) setCfg({uhrzeit:this.value}); });
 $('file').addEventListener('change',function(){ var f=this.files[0]; if(!f) return; this.value='';
   restore(f.arrayBuffer().then(function(b){ return {url:'/api/system_zurueck',data:b}; }),'application/zip',f.name); });

@@ -5,6 +5,7 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 ## Unveröffentlicht
 
 ### Hinzugefügt
+- System: Sicherungen einstellbar unter „Wohin, wann und wie lange“ – Rhythmus der Komplettsicherung (täglich, alle 2 oder 3 Tage, wöchentlich), Anzahl der aufbewahrten Komplettsicherungen auf SD-Karte und USB-Stick, Tageskopien je Tool an/aus und Aufbewahrungsdauer, Download-Erinnerung (Tage, 0 = aus), „Standardwerte“. Ohne Änderung bleibt alles wie bisher.
 - Ernährung: Teile einer Mahlzeit stehen in der Zeitleiste zusammen unter dem Namen des Gerichts – zugeklappt mit addierten Nährwerten (auch gesättigte Fettsäuren und Zucker), aufgeklappt mit allen Summen, den Teilen und Knöpfen zum Umbenennen, Ergänzen, als Rezept Speichern und Löschen. Mehrere Mahlzeiten in derselben Stunde stehen getrennt. Name der Mahlzeit beim Eintragen unter dem Teller.
 - `ESSEN1`: optionales Feld `m` (Name des Gerichts); der Skill `essen-foto` benennt das Gericht jetzt.
 - Einkaufsliste: „Mehrere abhaken“ unter der Liste – alle offenen Artikel in einem Blatt auswählen (Alle/Keine, Abwählen, was es nicht gab) und auf einmal als gekauft abhaken, mit Rückgängig.
@@ -19,6 +20,7 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 - GitHub: CI-Workflow, Vorlagen für Issues und Pull Requests, `.editorconfig`, `.gitattributes`.
 
 ### Geändert
+- Tageskopien: Beim Aufräumen zählen die Kopien eigener Daten je Person (`tool__person`) nicht mehr zu den Kopien des gemeinsamen Tools – vorher blieben dadurch weniger als 60 Tage übrig.
 - Einkaufsliste: Im Artikel-Blatt gibt es jetzt **Marke** (mit „Ähnliche andere Marke ist auch ok“), Knöpfe −/+ für die Menge und **Dringend** (steht ganz oben, auch auf der Kachel). Marke, Notiz und Bereich werden je Artikel gemerkt und beim nächsten Eintragen vorgeschlagen bzw. bei Schnelleingabe und „Oft gekauft“ übernommen.
 - Einkaufs-CSV: neue Spalten `marke` und `andere_marke_ok` (hinten angehängt), `suchbegriff` enthält die Marke; Skill `rewe-bestellung` beachtet sie. Den Skill neu hochladen.
 - Aufgaben: „Hinzufügen“ (und Enter) öffnet jetzt gleich das Detailblatt mit Titel und Kürzeln aus der Eingabe; eingetragen wird mit „Eintragen“. Der eigene „Details“-Knopf entfällt.

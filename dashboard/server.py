@@ -2,7 +2,7 @@
 """Personal Dashboard auf dem Raspberry Pi: liefert die Tools aus www/, das Dashboard (/) und
 speichert den Stand jedes Tools zentral in data/. Nur Python-Standardbibliothek nötig.
 Welche Tools es gibt, steht in apps.json (Register) – neues Tool = HTML-Datei + Icons + Eintrag."""
-import gzip, hashlib, hmac, http.cookies, io, json, os, re, secrets, shutil, socket, subprocess, sys, tempfile, time, threading, zipfile
+import datetime, gzip, hashlib, hmac, http.cookies, io, json, os, re, secrets, shutil, socket, subprocess, sys, tempfile, time, threading, zipfile
 from urllib.parse import urlparse, parse_qs
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
@@ -201,11 +201,7 @@ def liste_store(k, teil):
         if part is None: return old, meta
         out, chg = merge_s(old, part, meta)
         if not chg: return old, meta
-        if os.path.exists(f):                  # vor der ersten Änderung des Tages eine Kopie
-            day = time.strftime('%Y-%m-%d'); bk = os.path.join(BACKUPS, f'{k}_{day}.json')
-            if not os.path.exists(bk): shutil.copy2(f, bk)
-            olds = sorted(x for x in os.listdir(BACKUPS) if x.startswith(k + '_'))
-            for x in olds[:-KEEP_BACKUPS]: os.remove(os.path.join(BACKUPS, x))
+        tageskopie(k, f)                       # vor der ersten Änderung des Tages eine Kopie
         raw = json.dumps(out, ensure_ascii=False, separators=(',', ':')).encode('utf-8'); tmp = f + '.tmp'
         with open(tmp, 'wb') as fh: fh.write(raw); fh.flush(); os.fsync(fh.fileno())
         os.replace(tmp, f); meta_save(k, meta)
@@ -445,8 +441,25 @@ ZIPNAME = re.compile(r'^dashboard-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4,6}(-[a-z]+)
 SLOCK = threading.Lock()
 DOWNLOAD_TAGE = 35                              # so lange darf der letzte Download einer Komplettsicherung her sein
 def epoch(): return int(jload(STAND_F, {}).get('epoch') or 0)
+# Einstellbar unter /system → „Wohin, wann und wie lange“. Fehlt ein Wert, gilt der Standard (= bisheriges Verhalten).
+SICH_STD = {'ziel': '', 'auto': True, 'uhrzeit': '03:30', 'intervall': 1, 'haltenSd': 14, 'haltenUsb': 60,
+            'tageskopien': True, 'tageTage': KEEP_BACKUPS, 'downloadTage': DOWNLOAD_TAGE}
+SICH_ZAHL = {'intervall': (1, 7), 'haltenSd': (1, 90), 'haltenUsb': (1, 365), 'tageTage': (1, 365), 'downloadTage': (0, 365)}   # (min, max); downloadTage 0 = keine Erinnerung
 def sich_cfg():
-    c = jload(SICH_F, {}); c.setdefault('ziel', ''); c.setdefault('auto', True); c.setdefault('uhrzeit', '03:30'); c.setdefault('letzte', None); c.setdefault('download', None); return c
+    c = jload(SICH_F, {})
+    for k, v in SICH_STD.items(): c.setdefault(k, v)
+    for k, (lo, hi) in SICH_ZAHL.items():
+        try: c[k] = min(hi, max(lo, int(c[k])))
+        except Exception: c[k] = SICH_STD[k]
+    c.setdefault('letzte', None); c.setdefault('download', None); return c
+def tageskopie(k, f):
+    """Vor der ersten Änderung des Tages eine Kopie der Tool-Datei nach backups/ (falls eingeschaltet), Älteres über die eingestellte Zahl hinaus löschen."""
+    c = sich_cfg()
+    if not c['tageskopien'] or not os.path.exists(f): return
+    day = time.strftime('%Y-%m-%d'); bk = os.path.join(BACKUPS, f'{k}_{day}.json')
+    if not os.path.exists(bk): shutil.copy2(f, bk)
+    olds = sorted(x for x in os.listdir(BACKUPS) if x.startswith(k + '_') and x[len(k) + 1:len(k) + 11].count('-') == 2)
+    for x in olds[:-c['tageTage']]: os.remove(os.path.join(BACKUPS, x))
 def download_merken():
     """Der Besitzer soll die Sicherung regelmäßig auf den PC holen (Brand, Diebstahl) – der Pi merkt sich den letzten Download."""
     with SLOCK:
@@ -489,7 +502,7 @@ def sicherungen(d, ort):
     except Exception: return []
     return [{'name': n, 'ort': ort, 'groesse': os.path.getsize(os.path.join(d, n)), 'ts': int(os.path.getmtime(os.path.join(d, n)) * 1000)} for n in sorted(L, reverse=True)]
 def sichern(grund='auto'):
-    """Komplettsicherung schreiben, alte aufräumen (SD: 14, USB: 60 behalten). Gibt das Ergebnis zurück und merkt es sich."""
+    """Komplettsicherung schreiben, alte aufräumen (Anzahl je Ort einstellbar, Standard SD 14, USB 60; „vorher“ immer 5). Gibt das Ergebnis zurück und merkt es sich."""
     with SLOCK:
         c = sich_cfg(); d, ort, hinweis = ziel_ordner(c)
         try:
@@ -498,7 +511,7 @@ def sichern(grund='auto'):
             f = os.path.join(d, name); tmp = f + '.tmp'
             with open(tmp, 'wb') as fh: fh.write(data); fh.flush(); os.fsync(fh.fileno())
             os.replace(tmp, f)
-            keep = 60 if ort == 'usb' else 14
+            keep = c['haltenUsb'] if ort == 'usb' else c['haltenSd']
             alle = sicherungen(d, ort)
             for x in [x for x in alle if not x['name'].endswith('-vorher.zip')][keep:] + [x for x in alle if x['name'].endswith('-vorher.zip')][5:]:
                 try: os.remove(os.path.join(d, x['name']))
@@ -538,14 +551,16 @@ def zurueckspielen(raw):
         jsave(STAND_F, {'epoch': int(time.time() * 1000), 'von': man.get('erstellt')})
     return {'ok': True, 'dateien': len(files), 'erstellt': man.get('erstellt'), 'vorher': vorher.get('name')}
 def auto_sicherung():
-    """Läuft im Hintergrund: einmal täglich zur eingestellten Uhrzeit (und nach dem Start, wenn die letzte älter als 26 Std. ist)."""
+    """Läuft im Hintergrund: zur eingestellten Uhrzeit, wenn seit der letzten Sicherung mindestens „intervall“ Tage vergangen sind
+    (und nach dem Start, wenn die letzte älter als intervall × 24 + 2 Std. ist)."""
     time.sleep(20)
     while True:
         try:
             c = sich_cfg(); L = c.get('letzte') or {}; last = (L.get('ts') or 0) / 1000
             hh, mm = (c.get('uhrzeit') or '03:30').split(':'); now = time.localtime()
-            faellig = (now.tm_hour, now.tm_min) >= (int(hh), int(mm)) and time.strftime('%Y-%m-%d', time.localtime(last)) != time.strftime('%Y-%m-%d', now)
-            if c.get('auto', True) and (faellig or time.time() - last > 26 * 3600): sichern('auto')
+            iv = c['intervall']; tage = (datetime.date.today() - datetime.date.fromtimestamp(last)).days if last else 9999
+            faellig = (now.tm_hour, now.tm_min) >= (int(hh), int(mm)) and tage >= iv
+            if c.get('auto', True) and (faellig or time.time() - last > iv * 86400 + 2 * 3600): sichern('auto')
         except Exception as e: print('Sicherung fehlgeschlagen:', e)
         time.sleep(60)
 # ---------- Programm aktualisieren (Update-Zip über /system) ----------
@@ -774,14 +789,14 @@ def hinweise(z, c, besitzer=False):
     L = c.get('letzte') or {}
     if not L: h.append(('gelb', 'Noch keine Komplettsicherung'))
     elif not L.get('ok'): h.append(('rot', 'Letzte Sicherung fehlgeschlagen: ' + (L.get('fehler') or '')))
-    elif time.time() * 1000 - L.get('ts', 0) > 2 * 86400000: h.append(('gelb', 'Letzte Sicherung ist älter als 2 Tage'))
+    elif time.time() * 1000 - L.get('ts', 0) > (c['intervall'] + 1) * 86400000: h.append(('gelb', f"Letzte Sicherung ist älter als {c['intervall'] + 1} Tage"))
     if L.get('hinweis'): h.append(('gelb', L['hinweis']))
-    if besitzer:                                   # Erinnerung: Sicherung auf den PC holen und in die Cloud legen
+    if besitzer and c['downloadTage']:             # Erinnerung: Sicherung auf den PC holen und in die Cloud legen (0 = aus)
         dl = c.get('download')
         if not dl: h.append(('gelb', 'Komplettsicherung noch nie heruntergeladen – unter System „Herunterladen“ und die ZIP-Datei in der Cloud ablegen'))
         else:
             tage = int((time.time() * 1000 - dl) // 86400000)
-            if tage > DOWNLOAD_TAGE: h.append(('gelb', f'Sicherung seit {tage} Tagen nicht heruntergeladen – ZIP-Datei herunterladen und in der Cloud ablegen'))
+            if tage > c['downloadTage']: h.append(('gelb', f'Sicherung seit {tage} Tagen nicht heruntergeladen – ZIP-Datei herunterladen und in der Cloud ablegen'))
     if not c.get('ziel'): h.append(('info', 'Sicherungen liegen auf der SD-Karte – ein USB-Stick schützt auch bei Kartendefekt'))
     return [{'ton': t, 'text': x} for t, x in h]
 
@@ -1064,9 +1079,7 @@ class H(SimpleHTTPRequestHandler):
                 new = merge(old, restrict(old, new, per, c['sicht'], admins()))
                 vis = json.dumps(sicht_of(new, per, c['sicht'] != 'alle'), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
                 if new == old: return self.send(200, vis)
-                if os.path.exists(f):
-                    day = time.strftime('%Y-%m-%d'); bk = os.path.join(BACKUPS, f'{k}_{day}.json')
-                    if not os.path.exists(bk): shutil.copy2(f, bk)
+                tageskopie(k, f)
                 raw = json.dumps(new, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
                 tmp = f + '.tmp'
                 with open(tmp, 'wb') as fh: fh.write(raw); fh.flush(); os.fsync(fh.fileno())
@@ -1080,12 +1093,7 @@ class H(SimpleHTTPRequestHandler):
                     if new == old: return self.send(200, raw)
                 elif saved_at(new) < saved_at(old):   # älterer Stand darf neueren nicht überschreiben
                     return self.send(409, b'{"error":"aelter als Server-Stand"}')
-                if not k.startswith('sum_'):          # Kurzinfos fürs Dashboard brauchen keine Sicherung
-                    day = time.strftime('%Y-%m-%d')
-                    bk = os.path.join(BACKUPS, f'{k}_{day}.json')
-                    if not os.path.exists(bk): shutil.copy2(f, bk)
-                    olds = sorted(x for x in os.listdir(BACKUPS) if x.startswith(k + '_'))
-                    for x in olds[:-KEEP_BACKUPS]: os.remove(os.path.join(BACKUPS, x))
+                if not k.startswith('sum_'): tageskopie(k, f)   # Kurzinfos fürs Dashboard brauchen keine Sicherung
             tmp = f + '.tmp'
             with open(tmp, 'wb') as fh: fh.write(raw); fh.flush(); os.fsync(fh.fileno())
             os.replace(tmp, f)
@@ -1239,8 +1247,7 @@ def _sys_methods():
             cfg = sich_cfg(); z = zustand(); d, ort, _ = ziel_ordner(cfg)
             liste = sicherungen(SD_DIR, 'sd') + (sicherungen(d, 'usb') if ort == 'usb' else [])
             body = {'zustand': z, 'hinweise': hinweise(z, cfg, bes), 'besitzer': bes,
-                    'sicherung': {'ziel': cfg['ziel'], 'auto': cfg['auto'], 'uhrzeit': cfg['uhrzeit'], 'letzte': cfg['letzte'], 'ort': ort, 'download': cfg.get('download'),
-                                  'downloadTage': DOWNLOAD_TAGE, 'ziele': usb_ziele(), 'liste': sorted(liste, key=lambda x: -x['ts'])[:40], 'dateien': len(daten_dateien())}}
+                    'sicherung': {**{k: cfg[k] for k in SICH_STD}, 'letzte': cfg['letzte'], 'ort': ort, 'download': cfg.get('download'), 'std': SICH_STD, 'ziele': usb_ziele(), 'liste': sorted(liste, key=lambda x: -x['ts'])[:40], 'dateien': len(daten_dateien())}}
             body['programm'] = {'liste': programme(), 'server': int(os.path.getmtime(os.path.abspath(__file__)) * 1000), 'gestartet': int(STARTED * 1000)}
             return self.send(200, json.dumps(body, ensure_ascii=False).encode('utf-8'))
         if k == 'system_hinweise':
@@ -1272,6 +1279,13 @@ def _sys_methods():
                 if z and z not in [u['pfad'] for u in usb_ziele()]: return self.send(400, b'{"error":"Ziel nicht gefunden"}')
                 cfg['ziel'] = z
             if 'auto' in x: cfg['auto'] = bool(x['auto'])
+            if 'tageskopien' in x: cfg['tageskopien'] = bool(x['tageskopien'])
+            for k, (lo, hi) in SICH_ZAHL.items():
+                if k not in x: continue
+                try: v = int(x[k])
+                except Exception: v = None
+                if v is None or not lo <= v <= hi: return self.send(400, json.dumps({'error': f'Wert zwischen {lo} und {hi}'}, ensure_ascii=False).encode('utf-8'))
+                cfg[k] = v
             if 'uhrzeit' in x and re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', str(x['uhrzeit'])): cfg['uhrzeit'] = x['uhrzeit']
             jsave(SICH_F, cfg); return self.send(200, b'{"ok":true}')
         if k in ('system_update', 'system_programm'):   # Programm aktualisieren / früheren Programmstand zurückholen – nur der Besitzer
