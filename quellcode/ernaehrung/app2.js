@@ -7,7 +7,7 @@ function render(){
 function vHeute(el){
   const E=entriesOn(day), t=sumN(E), g=G(), isT=day===today(), fd=fDay(day), bk=burnSum(day), bud=budget(day), over=t.kcal-bud;
   const sf=sfaOf(E), smax=sfaMax(), nd=needOn(day), plan=phDelta(D.set.phase.art,D.set.phase.tempo), bil=nd&&E.length?Math.round(t.kcal-nd):null, pg=prognose(), BO=burnOn(day), tagB=BO.some(b=>b.tag);
-  const PM=Object.values(E.reduce((o,e)=>{ const h=(e.zeit||'12:00').slice(0,2); o[h]=(o[h]||0)+(+((e.n||{}).p)||0); return o; },{})).filter(v=>v>=20).length;
+  const ML=mealsOf(E), PM=ML.filter(m=>sumN(m.L).p>=20).length;
   const wko=wochenkonto(day), wp=isT&&E.length?wasPasst(day):null, bc=D.mass['m'+day], bd=bauchDelta(28);
   const wml=waterSum(day), wk=D.weight['w'+day], T=trend(), tr=T.length?T[T.length-1]:null, tr7=trendAt(T,kAdd(today(),-7));
   let fast='';
@@ -15,7 +15,7 @@ function vHeute(el){
     const first=E.length?E[0].zeit:null, win=24-(+D.set.fasten.h||16), endW=first?String(Math.floor((hm2min(first)+win*60)/60)%24).padStart(2,'0')+':'+String((hm2min(first)+win*60)%60).padStart(2,'0'):null;
     const since=lastT?(Date.now()-lastT)/6e4:null, goal=(+D.set.fasten.h||16)*60;
     fast=`<div class="mini"><div class="h"><span>Fasten ${D.set.fasten.h}:${win}</span></div>${isT&&since!=null?`<b class="v">${fDur(since)}</b><div class="fbar"><i style="width:${Math.min(100,since/goal*100)}%"></i></div><span class="cap">seit der letzten Mahlzeit${since>=goal?' · Ziel erreicht':''}</span>`:''}${first?`<span class="cap">Essensfenster ${esc(first)}–${endW}</span>`:''}</div>`; }
-  else { const M=new Set(E.filter(e=>!e.fl).map(e=>(e.zeit||'12:00').slice(0,2))).size;   // Mahlzeit = ein Block in der Zeitleiste (gleiche Stunde), reine Getränke zählen nicht
+  else { const M=ML.filter(m=>!m.fl).length;   // jede Mahlzeit in der Zeitleiste zählt einzeln, reine Getränke zählen nicht
     fast=`<div class="mini"><div class="h"><span>Mahlzeiten</span></div><b class="v">${M}</b><span class="cap">${E.length?`${E.length} ${E.length===1?'Eintrag':'Einträge'} · ${M===1?'um '+esc(E[0].zeit):esc(E[0].zeit)+' bis '+esc(E[E.length-1].zeit)}`:'noch nichts eingetragen'}</span>${E.length?`<span class="cap">${PM} von 3 eiweißreichen Mahlzeiten (ab 20 g)</span>`:''}</div>`; }
   const sug=suggestions(day);
   el.innerHTML=`<div class="dayhead"><button class="ibtn" data-day="-1" aria-label="Vorheriger Tag">‹</button><div class="dt">${fd.t}<small>${fd.s||'&nbsp;'}</small></div>
@@ -44,13 +44,29 @@ function vHeute(el){
       ${D.set.mikro&&E.length?microCard([day],'Mikronährstoffe',isT?'heute bisher':fd.s,woche(day),'in der Woche bis zu diesem Tag'):''}
     </div>`;
 }
+/* Zeitleiste: je Stunde ein Block, darin jede Mahlzeit als eigene Zeile. Mahlzeiten aus mehreren Teilen (oder mit Namen)
+   sind zugeklappt – Kopf mit Name und addierten Nährwerten, aufgeklappt Summen, Teile und Aktionen. Aufgeklappt merkt sich nur dieses Fenster. */
+const openMeal=new Set();
+const entHTML=(e,sub)=>`<button class="ent${sub?' sub':''}" data-ent="${e.id}"><span class="n">${esc(e.name)}</span><span class="k">${fmt(e.n.kcal)} kcal</span><span class="m">${sub?'':`<i>${esc(e.zeit)}</i>`}<i>${e.g>0?fmt(e.g)+' '+unitOf(e):e.quelle==='foto'?'Foto-Schätzung':'Schnell-Eintrag'}</i>${nLine(e.n)}</span></button>`;
+function mealHTML(m){ if(m.L.length===1&&!m.named) return entHTML(m.L[0]);
+  const id=day+'|'+m.key, op=openMeal.has(id), n=sumN(m.L), sf=sfaOf(m.L), g=m.L.reduce((t,e)=>t+(e.fl?0:+e.g||0),0), ml=m.L.reduce((t,e)=>t+(e.fl?+e.g||0:0),0), mg=[g>0?fmt(g)+' g':'',ml>0?fmt(ml)+' ml':''].filter(Boolean).join(' + '), alk=m.L.reduce((t,e)=>t+(+((e.n||{}).alk)||0),0);
+  const zs=[...new Set(m.L.map(e=>e.zeit))], zt=zs.length>1?esc(zs[0])+'–'+esc(zs[zs.length-1]):esc(m.zeit);
+  const box=(l,v,u,d,sub)=>`<div class="mnv${sub?' sub':''}"><span>${l}</span><b>${v==null?'–':typeof v==='string'?v:fmt(v,d)+(u?' '+u:'')}</b></div>`;
+  return `<div class="meal${op?' open':''}"><button class="mh" data-meal="${esc(m.key)}" aria-expanded="${op}"><span class="n">${esc(m.name)}</span><span class="k">${fmt(n.kcal)} kcal</span>${CHEV}
+      <span class="m"><i>${zt}</i><i>${m.L.length} ${m.L.length===1?'Teil':'Teile'}${mg?' · '+mg:''}</i>${mLine(n,sf)}</span></button>
+    ${op?`<div class="mbody"><div class="mnut">${box('Eiweiß',n.p,'g',1)}${box('Kohlenhydrate',n.kh,'g',1)}${box('Zucker',n.zucker,'g',1,1)}${box('Ballaststoffe',n.bal,'g',1)}
+        ${box('Fett',n.f,'g',1)}${box('gesättigt',sf.ft>0&&sf.cov<.5?null:sf.v,'g',1,1)}${box('Salz',n.salz,'g',2)}${alk>0?box('Alkohol',alk,'g',1):box('Menge',mg||null)}</div>
+      ${sf.ft>0&&sf.cov<.8?`<div class="mbc">Gesättigte Fettsäuren sind nur für ${Math.round(sf.cov*100)} % des Fetts bekannt.</div>`:''}
+      <div class="mparts">${m.L.map(e=>entHTML(e,1)).join('')}</div>
+      <div class="mact"><label class="lbl">Name der Mahlzeit<input class="in" data-mname="${esc(m.key)}" value="${esc(m.L.map(e=>e.mn).find(Boolean)||'')}" placeholder="${esc(m.name)}" maxlength="60"></label>
+        <button class="btn sm" data-madd="${esc(m.key)}">+ Teil hinzufügen</button><button class="btn sm" data-mrec="${esc(m.key)}">Als Rezept speichern</button><button class="btn sm dng" data-mdel="${esc(m.key)}">Löschen</button></div></div>`:''}</div>`; }
 function timeline(E,isT){ const by={}; E.forEach(e=>{ const h=(e.zeit||'12:00').slice(0,2); (by[h]=by[h]||[]).push(e); });
   const nowH=String(new Date().getHours()).padStart(2,'0'); const hs=Object.keys(by); if(isT&&!by[nowH]) hs.push(nowH); hs.sort();
-  let h=hs.map(H=>{ const L=by[H]||[], n=sumN(L), now=isT&&H===nowH;
+  let h=hs.map(H=>{ const L=by[H]||[], n=sumN(L), now=isT&&H===nowH, M=mealsOf(L);
     if(!L.length) return `<div class="hr now"><span class="hl">${H}:00</span><div class="addrow"><button class="btn" data-add="${now?nowHM():H+':00'}">+ jetzt eintragen</button></div></div>`;
-    return `<div class="hr${now?' now':''}"><span class="hl">${H}:00</span><div class="blk"><div class="bh"><span class="sp">${L.length} ${L.length===1?'Eintrag':'Einträge'} · <b>${fmt(n.kcal)} kcal</b></span>
-      <button class="x" data-add="${now?nowHM():esc(L[L.length-1].zeit)}" aria-label="Zu ${H} Uhr hinzufügen" title="Hinzufügen">+</button><button class="x" data-blk="${H}" aria-label="Aktionen für ${H} Uhr" aria-expanded="${openBlk===H}">⋯</button></div>
-      ${L.map(e=>`<button class="ent" data-ent="${e.id}"><span class="n">${esc(e.name)}</span><span class="k">${fmt(e.n.kcal)} kcal</span><span class="m"><i>${esc(e.zeit)}</i><i>${e.g>0?fmt(e.g)+' '+unitOf(e):'Schnell-Eintrag'}</i>${nLine(e.n)}</span></button>`).join('')}
+    return `<div class="hr${now?' now':''}"><span class="hl">${H}:00</span><div class="blk"><div class="bh"><span class="sp">${M.length>1?M.length+' Mahlzeiten':L.length+' '+(L.length===1?'Eintrag':'Einträge')} · <b>${fmt(n.kcal)} kcal</b></span>
+      <button class="x" data-add="${now?nowHM():esc(L[L.length-1].zeit)}" aria-label="Neue Mahlzeit um ${H} Uhr" title="Neue Mahlzeit">+</button><button class="x" data-blk="${H}" aria-label="Aktionen für ${H} Uhr" aria-expanded="${openBlk===H}">⋯</button></div>
+      ${M.map(mealHTML).join('')}
       ${openBlk===H?`<div class="blkmenu"><div class="bmv"><label class="lbl">Uhrzeit<input class="in" type="time" id="bT" value="${esc(L[0].zeit)}"></label><label class="lbl">Tag<input class="in" type="date" id="bD" value="${day}"></label><button class="btn sm pri" data-bmove="${H}">Übernehmen</button><span class="cap">${L.length===1?'für diesen Eintrag':'für alle '+L.length+' Einträge'}</span></div>${day!==today()?`<button class="btn sm" data-bcopy="${H}|${today()}">Nach heute kopieren</button>`:''}<button class="btn sm" data-bcopy="${H}|${kAdd(day,1)}">Nach morgen kopieren</button><button class="btn sm" data-brec="${H}">Als Rezept speichern</button><button class="btn sm dng" data-bdel="${H}">Alle löschen</button></div>`:''}</div></div>`; }).join('');
   if(!E.length){ const y=entriesOn(kAdd(day,-1)); h+=`<div class="empty">${isT?'Noch nichts eingetragen.':'An diesem Tag ist nichts eingetragen.'}${y.length?` <button class="btn sm" data-dcopy="${kAdd(day,-1)}">Wie am Vortag (${y.length} Einträge)</button>`:''}</div>`; }
   else if(day!==today()) h+=`<div><button class="btn sm" data-dcopy="${day}|${today()}">Ganzen Tag nach heute kopieren</button></div>`;

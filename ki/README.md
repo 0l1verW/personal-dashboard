@@ -28,16 +28,17 @@ Nach einer Änderung an einer `SKILL.md` den Skill neu packen und hochladen; den
 
 ## Essen-Foto → Ernährung
 
-**Ablauf:** Essen fotografieren, Foto an Claude schicken („Was hat das?“). Claude antwortet mit einer kurzen Tabelle und einer Codezeile. Codezeile kopieren, in der Ernährung *Eintragen* öffnen und die Zeile ins Suchfeld einfügen: Jeder Bestandteil liegt dann als eigener Eintrag auf dem Teller, wo man Mengen prüfen, Teile entfernen und dann „Eintragen“ tippen kann. Korrekturen („eher 300 g Nudeln“, „ohne Soße“) einfach an Claude schreiben; es kommt eine neue, vollständige Zeile.
+**Ablauf:** Essen fotografieren, Foto an Claude schicken („Was hat das?“). Claude antwortet mit einer kurzen Tabelle und einer Codezeile. Codezeile kopieren, in der Ernährung *Eintragen* öffnen und die Zeile ins Suchfeld einfügen: Jeder Bestandteil liegt dann als eigener Eintrag auf dem Teller, wo man Mengen prüfen, Teile entfernen und dann „Eintragen“ tippen kann. In der Zeitleiste stehen die Teile danach als eine Mahlzeit unter dem Namen des Gerichts (zugeklappt mit addierten Nährwerten, antippen zeigt die Teile). Korrekturen („eher 300 g Nudeln“, „ohne Soße“) einfach an Claude schreiben; es kommt eine neue, vollständige Zeile.
 
 **Format `ESSEN1`** (wird von `fotoCode()` in `quellcode/ernaehrung/app3.js` gelesen):
 
 ```
-ESSEN1 [{"t":"Reis, gekocht","g":180,"kcal":230,"p":4.7,"kh":50.4,"f":0.5,"sfa":0.1,"bal":0.9,"zucker":0.1,"salz":0}]
+ESSEN1 [{"m":"Linsencurry mit Reis","t":"Reis, gekocht","g":180,"kcal":230,"p":4.7,"kh":50.4,"f":0.5,"sfa":0.1,"bal":0.9,"zucker":0.1,"salz":0},{"t":"Linsencurry","g":250,"kcal":300,"p":15,"kh":33,"f":10,"sfa":5}]
 ```
 
 | Feld | Pflicht | Bedeutung |
 |---|---|---|
+| `m` | nein | Name des ganzen Gerichts (höchstens 60 Zeichen), nur im ersten Teil. Alle Teile werden damit eine Mahlzeit dieses Namens; ohne `m` setzt das Tool einen Namen aus den Teilen zusammen. Statt im ersten Teil geht auch die Objektform `ESSEN1 {"m":"…","teile":[…]}`. Ältere Versionen des Tools ignorieren das Feld. |
 | `t` | ja | Name, höchstens 60 Zeichen (sonst „Foto-Schätzung“) |
 | `g` oder `ml` | ja | Menge in Gramm, bei Getränken stattdessen Milliliter (0 bis 5000). `ml` macht den Eintrag zum Getränk; alkoholfreie zählen zum Trinken. |
 | `kcal` | ja | Energie für genau diese Menge; Teile ohne `kcal` werden ignoriert |

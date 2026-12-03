@@ -10,5 +10,6 @@ Technische Übergabe-Notizen, die jeweils am Ende einer Runde entstanden sind. S
 | [HANDOVER_Runde6b.md](HANDOVER_Runde6b.md) | Lebensmittel-Formular am Handy |
 | [HANDOVER_Runde7.md](HANDOVER_Runde7.md) | eigene Daten je Person, private Aufgaben |
 | [HANDOVER_Runde8.md](HANDOVER_Runde8.md) | Einkaufsliste mit CSV-Export |
+| [Mahlzeiten.md](Mahlzeiten.md) | Ernährung: Mahlzeiten mit Namen, aufklappbar; `ESSEN1`-Feld `m` |
 
 Die erwähnten Testskripte (`tests/…`) gehören nicht zum Repo. Personennamen in den Notizen sind Beispielnamen.

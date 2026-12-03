@@ -5,6 +5,8 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 ## Unveröffentlicht
 
 ### Hinzugefügt
+- Ernährung: Teile einer Mahlzeit stehen in der Zeitleiste zusammen unter dem Namen des Gerichts – zugeklappt mit addierten Nährwerten (auch gesättigte Fettsäuren und Zucker), aufgeklappt mit allen Summen, den Teilen und Knöpfen zum Umbenennen, Ergänzen, als Rezept Speichern und Löschen. Mehrere Mahlzeiten in derselben Stunde stehen getrennt. Name der Mahlzeit beim Eintragen unter dem Teller.
+- `ESSEN1`: optionales Feld `m` (Name des Gerichts); der Skill `essen-foto` benennt das Gericht jetzt.
 - Einkaufsliste: „Mehrere abhaken“ unter der Liste – alle offenen Artikel in einem Blatt auswählen (Alle/Keine, Abwählen, was es nicht gab) und auf einmal als gekauft abhaken, mit Rückgängig.
 - Einkaufsliste: Abholtermine (Datum, Uhrzeit von–bis, Adresse, PIN, Bestellnummer, Zahlungsart, Notiz; Abholinfos aus der Bestätigungsmail lassen sich einfügen und werden erkannt) über der Liste und als Kalender-Abo `/einkauf.ics` mit Erinnerungen 1 Stunde und 15 Minuten vorher; kommende Abholungen erscheinen auch im Monatskalender der Startseite.
 - Startseite: Tools mit `"eingeklappt": true` in `apps.json` liegen unten im zugeklappten Bereich „Weitere Tools“; offen/zu merkt sich jedes Gerät.

@@ -96,6 +96,14 @@ const defG=f=>{ const u=usage()[f.id]; return u&&u.g?u.g:(f.portionen&&f.portion
 
 /* ---------- Tagesdaten ---------- */
 const entriesOn=k=>live('log').filter(e=>e.datum===k).sort((a,b)=>(a.zeit||'').localeCompare(b.zeit||'')||a.upd-b.upd);
+/* Mahlzeiten: Teile mit derselben Mahlzeit-ID (mid) gehören zusammen, der Name (mn) steht an jedem Teil.
+   Ältere Einträge ohne mid: alles mit genau derselben Uhrzeit gilt als eine Mahlzeit (so wurde ein Teller eingetragen). */
+const mKey=e=>e.mid?'m:'+e.mid:'z:'+(e.zeit||'12:00');
+const kurzN=s=>String(s||'').split(',')[0].trim();
+function mealName(L){ const n=L.map(e=>e.mn).find(Boolean); if(n) return n; if(L.length===1) return L[0].name;
+  const u=[...new Set(L.map(e=>kurzN(e.name)))]; return u.slice(0,3).join(' · ')+(u.length>3?` +${u.length-3}`:''); }
+function mealsOf(E){ const o=new Map(); E.forEach(e=>{ const k=mKey(e); if(!o.has(k)) o.set(k,[]); o.get(k).push(e); });
+  return [...o.entries()].map(([key,L])=>({key,L,name:mealName(L),named:L.some(e=>e.mn),zeit:L[0].zeit,fl:L.every(e=>e.fl)})); }
 const waterOn=k=>live('water').filter(w=>w.datum===k);
 const drinkMl=k=>entriesOn(k).filter(e=>e.fl&&!(e.n&&+e.n.alk>0)).reduce((t,e)=>t+(+e.g||0),0);   // Getränke ohne Alkohol zählen zum Trinken
 /* Sport/Garmin: verbrannte (aktive) Kalorien je Tag; erhöhen das Tagesziel um den eingestellten Anteil */
@@ -114,7 +122,13 @@ const TRINK_STD=[250,500,750,1000], TRINK_MAX=6;
 const trinkKn=()=>{ const a=[...new Set((Array.isArray(D.set.trinkKn)?D.set.trinkKn:[]).map(v=>Math.round(+v)).filter(v=>v>0&&v<=5000))].sort((x,y)=>x-y).slice(0,TRINK_MAX); return a.length?a:TRINK_STD.slice(); };
 const fMl=v=>v>=1000?fmt(v/1000,2)+' l':fmt(v)+' ml';
 const waterSum=k=>waterOn(k).reduce((t,w)=>t+(+w.ml||0),0)+drinkMl(k);
-function addEntries(items,k,zeit){ items.forEach(it=>put('log',{id:uid('e'),datum:k,zeit,ref:it.ref||null,name:it.name,g:r1(it.g),n:it.n,quelle:it.quelle||'',...(it.fl?{fl:1}:{})})); USE=null; save(); }
+/* meal = {mid, mn}: ohne mid bilden die Teile eine neue Mahlzeit */
+function addEntries(items,k,zeit,meal){ const mid=(meal&&meal.mid)||uid('m'), mn=String((meal&&meal.mn)||'').trim().slice(0,60);
+  items.forEach(it=>put('log',{id:uid('e'),datum:k,zeit,ref:it.ref||null,name:it.name,g:r1(it.g),n:it.n,quelle:it.quelle||'',mid,...(mn?{mn}:{}),...(it.fl?{fl:1}:{})})); USE=null; save(); }
+/* Kopieren (Block, Tag): Mahlzeiten bleiben zusammen, bekommen aber neue IDs */
+function copyEntries(L,k,zeitOf){ const map={};
+  L.forEach(x=>{ const km=mKey(x), mid=map[km]||(map[km]=uid('m')); put('log',{id:uid('e'),datum:k,zeit:zeitOf?zeitOf(x):x.zeit,ref:x.ref,name:x.name,g:x.g,n:x.n,quelle:x.quelle,mid,...(x.mn?{mn:x.mn}:{}),...(x.fl?{fl:1}:{})}); });
+  USE=null; save(); }
 function suggestions(k){ const ref=k===today()?hm2min(nowHM()):12*60, since=kAdd(k,-30), have=new Set(entriesOn(k).map(e=>e.ref)), c={};
   live('log').forEach(e=>{ if(!e.ref||e.datum>=k||e.datum<since||have.has(e.ref)) return; const m=hm2min(e.zeit); if(m==null) return;
     const dlt=Math.min(Math.abs(m-ref),1440-Math.abs(m-ref)); if(dlt>90) return;
@@ -260,5 +274,7 @@ function sbar(sf,max){ const o=sf.v>max, p=max>0?Math.min(100,sf.v/max*100):0;
   return `<div class="mb sub"><span class="ml">davon gesättigt</span><span class="tr"><i style="width:${p}%;background:${o?'var(--bad-ink)':NC.f};opacity:${o?1:.55}"></i></span><span class="vl${o?' bad':''}">${fmt(sf.v,1)} <small>/ max. ${fmt(max)} g</small></span></div>${sf.cov<.8?`<div class="mbc">Gesättigte Fettsäuren sind nur für ${Math.round(sf.cov*100)} % des Fetts bekannt – der echte Wert liegt eher höher.</div>`:''}`; }
 const sgn=(v,d=0)=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v),d);
 const nLine=n=>[['p','P'],['kh','KH'],['f','F']].filter(([k])=>n[k]!=null).map(([k,l])=>`<i>${l} ${fmt(n[k],1)}</i>`).join('');
+/* Kurzzeile einer Mahlzeit: Makros + gesättigt + Zucker (gesättigt nur, wenn für mind. die Hälfte des Fetts bekannt) */
+const mLine=(n,sf)=>nLine(n)+(sf.ft>0&&sf.cov>=.5?`<i>ges. ${fmt(sf.v,1)}</i>`:'')+(n.zucker>0?`<i>Zucker ${fmt(n.zucker,1)}</i>`:'');
 
 

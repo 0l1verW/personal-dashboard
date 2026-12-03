@@ -160,6 +160,10 @@ Neuere BLS-Version selbst einspielen:
 
 Unter *Tag* trägt ein Knopf die Menge direkt als Getränk ein. Welche Knöpfe es gibt, stellst du unter *Ziele → Tagesziele → Trink-Knöpfe* ein: Menge in ml eingeben und *+ Knopf* tippen, mit × entfernen, *Standard* stellt 250 ml, 500 ml, 750 ml und 1 l wieder her. Bis zu 6 Knöpfe; andere Mengen gehen weiter über das ml-Feld. Die Einstellung gilt auf allen Geräten.
 
+### Mahlzeiten in der Zeitleiste (Ernährung)
+
+Was zusammen eingetragen wird (ein Teller, ein Essen-Foto), ist eine Mahlzeit. In der Zeitleiste steht jede Mahlzeit als eigene Zeile, auch wenn mehrere in dieselbe Stunde fallen. Zugeklappt zeigt sie Name, Uhrzeit, Anzahl der Teile und die addierten Nährwerte (kcal, Eiweiß, Kohlenhydrate, Fett, gesättigte Fettsäuren, Zucker). Antippen klappt sie auf: alle Summen, die einzelnen Teile (antippen zum Bearbeiten) und Knöpfe zum Umbenennen, *+ Teil hinzufügen*, *Als Rezept speichern* und *Löschen*. Den Namen gibst du beim Eintragen unter dem Teller ein; ohne Namen setzt die App einen aus den Teilen zusammen. Ältere Einträge mit derselben Uhrzeit gelten als eine Mahlzeit.
+
 ### Kalender-Abo (Aufgaben)
 
 Aufgaben → Einstellungen → *Kalender-Abo*. Die Adresse (`…/aufgaben.ics` oder je Person) in iOS unter *Einstellungen → Apps → Kalender → Kalender-Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen* eintragen. Offene Aufgaben mit Datum erscheinen mit Erinnerung. Das funktioniert nur im Heimnetz bzw. über das VPN. Private Aufgaben erscheinen nur im eigenen Kalender.
@@ -180,7 +184,7 @@ Ernährung → Ziele → Sport → *Garmin / Apple Health automatisch übernehme
 
 Mit dem KI-Assistenten Claude und zwei mitgelieferten Skills geht beides schneller:
 
-- **Essen-Foto:** Foto an Claude schicken, die zurückgegebene Codezeile (`ESSEN1 …`) in der Ernährung unter *Eintragen* ins Suchfeld einfügen; alle Bestandteile liegen dann auf dem Teller.
+- **Essen-Foto:** Foto an Claude schicken, die zurückgegebene Codezeile (`ESSEN1 …`) in der Ernährung unter *Eintragen* ins Suchfeld einfügen; alle Bestandteile liegen dann auf dem Teller, und die Mahlzeit trägt den Namen, den Claude dem Gericht gegeben hat.
 - **Einkaufsliste bestellen:** In der Einkaufsliste *Export für Online-Bestellung* → CSV an Claude geben; Claude füllt den REWE-Warenkorb und fragt bei Angeboten nach. Bezahlen und Abschicken machst du selbst. Danach im selben Blatt nur abhaken, was wirklich bestellt wurde.
 
 Installation der Skills, Formate und Datenschutz-Hinweise: [ki/README.md](../ki/README.md). Ohne KI geht beides auch von Hand.

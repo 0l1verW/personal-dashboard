@@ -1,9 +1,9 @@
 /* ---------- Erfassen (Blatt) ---------- */
-function openAdd(zeit,k){ sheet={m:'add',k:k||day,zeit:zeit||(day===today()?nowHM():'12:00'),q:'',tab:'alle',open:null,plate:[]}; drawSheet(); $('ov').classList.add('show'); setTimeout(()=>{ const s=$('q'); if(s&&innerWidth>640) s.focus(); },50); }
+function openAdd(zeit,k,meal){ sheet={m:'add',k:k||day,zeit:zeit||(day===today()?nowHM():'12:00'),q:'',tab:'alle',open:null,plate:[],mid:meal&&meal.mid||null,mn:meal&&meal.mn||'',mt:meal&&meal.t||''}; drawSheet(); $('ov').classList.add('show'); setTimeout(()=>{ const s=$('q'); if(s&&innerWidth>640) s.focus(); },50); }
 function closeSheet(){ if(sheet&&sheet.m==='add'&&sheet.plate.length&&!confirm('Der Teller ist noch nicht eingetragen. Trotzdem schließen?')) return; sheet=null; $('ov').classList.remove('show'); render(); }
 const EVK=['kcal','p','kh','f','sfa'];   // direkt änderbare Werte bei Einträgen ohne Lebensmittel (Schnell-Eintrag, Foto)
 function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
-  if(s.m==='add'){ d.innerHTML=`<div class="dh"><h3 id="dlgT">Eintragen</h3><button class="x" data-close="1" aria-label="Schließen">×</button></div>
+  if(s.m==='add'){ d.innerHTML=`<div class="dh"><h3 id="dlgT">${s.mid?`Zu „${esc(s.mt)}“ hinzufügen`:'Eintragen'}</h3><button class="x" data-close="1" aria-label="Schließen">×</button></div>
     <div class="db"><div class="when">für <input class="in" type="date" id="sk" value="${s.k}" aria-label="Datum"> um <input class="in" type="time" id="sz" value="${s.zeit}" aria-label="Uhrzeit"></div>
       <div class="srow"><div class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="in" id="q" type="search" placeholder="Lebensmittel, Rezept oder Barcode-Nummer …" value="${esc(s.q)}" autocomplete="off" aria-label="Suchen"></div>${SCAN_OK()?`<button class="ibtn" data-scan="add" aria-label="Barcode fotografieren" title="Barcode fotografieren">${CAM}</button>`:''}</div>
       <div class="chips">${[['alle','Alle'],['zuletzt','Zuletzt'],['eigen','Eigene'],['rezepte','Rezepte']].map(([k,l])=>`<button class="chip${s.tab===k?' on':''}" data-stab="${k}">${l}</button>`).join('')}
@@ -95,18 +95,19 @@ function liveEdit(mode){ const e=D.log[sheet.id], f=food(e.ref), g=num($('eg').v
   $('elive').innerHTML=`= <b>${fmt(n.kcal)} kcal</b> · Eiweiß ${fmt(n.p,1)} g · KH ${fmt(n.kh,1)} g · Fett ${fmt(n.f,1)} g`; return n; }
 function scaleN(n,fac){ const o={}; ALLK.forEach(k=>{ if(n&&n[k]!=null) o[k]=rK(k,n[k]*fac); }); return o; }
 function drawPlate(){ const el=$('plate'); if(!el) return; const P=sheet.plate, t=sumN(P);
-  el.innerHTML=P.length?`<div class="plate">${P.map((p,i)=>`<div class="pi"><span class="n">${esc(p.name)}</span><span class="g">${p.g>0?fmt(p.g)+' '+unitOf(p)+' · ':''}${fmt(p.n.kcal)} kcal</span><button class="x" data-prm="${i}" aria-label="${esc(p.name)} vom Teller nehmen">×</button></div>`).join('')}</div>
+  const nm=P.length&&!sheet.mid?`<label class="pname"><span class="cap">Name der Mahlzeit</span><input class="in" id="pn" value="${esc(sheet.mn)}" placeholder="${esc(P.length>1?mealName(P):'optional, z. B. Hähnchen-Reis-Bowl')}" maxlength="60"></label>`:'';
+  el.innerHTML=P.length?`${nm}<div class="plate">${P.map((p,i)=>`<div class="pi"><span class="n">${esc(p.name)}</span><span class="g">${p.g>0?fmt(p.g)+' '+unitOf(p)+' · ':''}${fmt(p.n.kcal)} kcal</span><button class="x" data-prm="${i}" aria-label="${esc(p.name)} vom Teller nehmen">×</button></div>`).join('')}</div>
     <span class="cap">Teller: <b>${fmt(t.kcal)} kcal</b> · P ${fmt(t.p)} · KH ${fmt(t.kh)} · F ${fmt(t.f)}</span><span style="flex:1"></span>${P.length>1?'<button class="btn" data-prec="1">Als Rezept speichern</button>':''}<button class="btn pri" data-commit="1">Eintragen (${P.length})</button>`
     :'<span class="cap">Lebensmittel antippen, Menge wählen, auf den Teller legen – dann alles zusammen eintragen.</span>'; }
 function pickToItem(){ const f=food(sheet.open), g=num($('gIn').value); if(!f||!(g>0)){ toast(isFl(f)?'Menge in ml eintragen':'Menge in Gramm eintragen'); return null; }
   return {ref:f.id,name:f.name,g,n:scale(f.je100,g),quelle:f.quelle,...(isFl(f)?{fl:1}:{})}; }
 function commitPlate(){ const s=sheet; if(!s.plate.length) return; const k=$('sk').value||s.k, z=$('sz').value||s.zeit;
-  addEntries(s.plate,k,z); const n=s.plate.length; s.plate=[]; sheet=null; $('ov').classList.remove('show'); day=k; render(); toast(`${n} ${n===1?'Eintrag':'Einträge'} gespeichert`); }
+  addEntries(s.plate,k,z,{mid:s.mid,mn:s.mid?s.mn:(($('pn')||{}).value||'')}); const n=s.plate.length; s.plate=[]; sheet=null; $('ov').classList.remove('show'); day=k; render(); toast(`${n} ${n===1?'Eintrag':'Einträge'} gespeichert`); }
 function recipeFrom(items,name){ return {id:null,name:name||'',portionen:1,gesamtG:null,zutaten:items.map(it=>{ const f=food(it.ref); return {ref:it.ref,name:it.name,g:it.g,n100:f?{...f.je100}:scaleN(it.n,100/(it.g||100))}; })}; }
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-v],[data-day],[data-add],[data-ent],[data-blk],[data-bcopy],[data-brec],[data-bdel],[data-dcopy],[data-water],[data-sugg],[data-rng],[data-apply],[data-keep],[data-ftab],[data-fnew],[data-fedit],[data-fdel],[data-fcopy],[data-redit],[data-rdel],[data-phase],[data-close],[data-stab],[data-quick],[data-quickgo],[data-back],[data-pick],[data-pg],[data-toplate],[data-direct],[data-prm],[data-prec],[data-commit],[data-fsave],[data-esave],[data-edel],[data-edup],[data-zrm],[data-rsave],[data-exp],[data-imp],[data-finfo],[data-scan],[data-bmove],[data-burn],[data-burnrm],[data-stil],[data-tp],[data-health],[data-hneu],[data-hcopy],[data-mikauf],[data-tkrm],[data-tkadd],[data-tkstd]');
+  const t=e.target.closest('[data-v],[data-day],[data-add],[data-ent],[data-blk],[data-bcopy],[data-brec],[data-bdel],[data-dcopy],[data-water],[data-sugg],[data-rng],[data-apply],[data-keep],[data-ftab],[data-fnew],[data-fedit],[data-fdel],[data-fcopy],[data-redit],[data-rdel],[data-phase],[data-close],[data-stab],[data-quick],[data-quickgo],[data-back],[data-pick],[data-pg],[data-toplate],[data-direct],[data-prm],[data-prec],[data-commit],[data-fsave],[data-esave],[data-edel],[data-edup],[data-zrm],[data-rsave],[data-exp],[data-imp],[data-finfo],[data-scan],[data-bmove],[data-burn],[data-burnrm],[data-stil],[data-tp],[data-health],[data-hneu],[data-hcopy],[data-mikauf],[data-tkrm],[data-tkadd],[data-tkstd],[data-meal],[data-madd],[data-mrec],[data-mdel]');
   if(!t) return; const ds=t.dataset;
   if(ds.v){ view=ds.v; openBlk=null; try{ localStorage.setItem('er_view',view); }catch(_){} render(); return scrollTo(0,0); }
   if(ds.mikauf){ mikAuf=!mikAuf; try{ localStorage.setItem('essen_mikro_auf',mikAuf?'1':'0'); }catch(_){} render(); const b=document.querySelector('[data-mikauf]'); if(b) b.focus({preventScroll:true}); return; }   // Vitamine & Mineralstoffe auf-/zuklappen (nur dieses Gerät)
@@ -120,12 +121,17 @@ document.addEventListener('click',e=>{
   if(ds.ent){ sheet={m:'edit',id:ds.ent}; drawSheet(); $('ov').classList.add('show'); return; }
   if(ds.blk){ openBlk=openBlk===ds.blk?null:ds.blk; return render(); }
   const blkE=H=>entriesOn(day).filter(x=>(x.zeit||'').slice(0,2)===H);
-  if(ds.bcopy){ const [H,k]=ds.bcopy.split('|'), L=blkE(H); addEntries(L.map(x=>({ref:x.ref,name:x.name,g:x.g,n:x.n,quelle:x.quelle,fl:x.fl})),k,L[0].zeit); openBlk=null; render(); return toast(`${L.length} Einträge nach ${fDay(k).t.toLowerCase()} kopiert`); }
+  if(ds.meal){ const id=day+'|'+ds.meal; openMeal.has(id)?openMeal.delete(id):openMeal.add(id); render(); const b=document.querySelector(`[data-meal="${CSS.escape(ds.meal)}"]`); if(b) b.focus({preventScroll:true}); return; }
+  if(ds.madd){ const L=mealE(ds.madd); if(!L.length) return; const mid=ensureMid(L), mn=L.map(x=>x.mn).find(Boolean)||'';
+    return openAdd(L[L.length-1].zeit,day,{mid,mn,t:mealName(L)}); }
+  if(ds.mrec){ const L=mealE(ds.mrec); sheet={m:'recipe',r:recipeFrom(L.filter(x=>x.ref),L.map(x=>x.mn).find(Boolean)||'')}; drawSheet(); $('ov').classList.add('show'); return; }
+  if(ds.mdel){ const L=mealE(ds.mdel); if(!L.length||!confirm(`„${mealName(L)}“ mit ${L.length} ${L.length===1?'Teil':'Teilen'} löschen?`)) return; L.forEach(x=>rm('log',x.id)); USE=null; save(); render(); return toast('Mahlzeit gelöscht'); }
+  if(ds.bcopy){ const [H,k]=ds.bcopy.split('|'), L=blkE(H); copyEntries(L,k,()=>L[0].zeit); openBlk=null; render(); return toast(`${L.length} Einträge nach ${fDay(k).t.toLowerCase()} kopiert`); }
   if(ds.brec){ sheet={m:'recipe',r:recipeFrom(blkE(ds.brec))}; drawSheet(); $('ov').classList.add('show'); return; }
   if(ds.bmove){ const L=blkE(ds.bmove), t=$('bT').value, d=$('bD').value; if(!L.length||!t||!d) return; const sh=hm2m(t)-hm2m(L[0].zeit);
     L.forEach(x=>put('log',{...x,zeit:m2hm(hm2m(x.zeit)+sh),datum:d})); USE=null; save(); openBlk=null; if(d!==day) day=d; render(); return toast(d!==L[0].datum?`${L.length} ${L.length===1?'Eintrag':'Einträge'} verschoben`:'Uhrzeit geändert'); }   // Abstände im Block bleiben erhalten
   if(ds.bdel){ const L=blkE(ds.bdel); if(!confirm(`${L.length} Einträge um ${ds.bdel} Uhr löschen?`)) return; L.forEach(x=>rm('log',x.id)); USE=null; openBlk=null; save(); return render(); }
-  if(ds.dcopy){ const [from,to]=ds.dcopy.split('|'), tgt=to||day, L=entriesOn(from); L.forEach(x=>put('log',{id:uid('e'),datum:tgt,zeit:x.zeit,ref:x.ref,name:x.name,g:x.g,n:x.n,quelle:x.quelle,...(x.fl?{fl:1}:{})})); USE=null; save(); day=tgt; render(); return toast(`${L.length} Einträge übernommen`); }
+  if(ds.dcopy){ const [from,to]=ds.dcopy.split('|'), tgt=to||day, L=entriesOn(from); copyEntries(L,tgt); day=tgt; render(); return toast(`${L.length} Einträge übernommen`); }
   if(ds.water){ const v=ds.water==='x'?Math.round(num($('wIn').value)||0):+ds.water; if(ds.water==='x'&&!(v>0&&v<=5000)){ toast('Menge in ml eintragen'); $('wIn').focus(); return; } if(v<0){ const W=waterOn(day).sort((a,b)=>b.upd-a.upd); if(W[0]) rm('water',W[0].id); } else put('water',{id:uid('w'),datum:day,zeit:nowHM(),ml:v}); save(); return render(); }
   if(ds.burn){ const v=Math.round(num($('bIn').value)||0); if(!(v>0&&v<10000)){ toast('Verbrannte Kalorien eintragen'); $('bIn').focus(); return; }
     put('burn',{id:uid('b'),datum:day,kcal:v,name:$('bNm').value.trim().slice(0,40)}); save(); render(); return toast(`${fmt(v)} kcal Sport eingetragen`); }
@@ -163,7 +169,7 @@ document.addEventListener('click',e=>{
   if(ds.pg){ const g=$('gIn')||$('eg'); g.value=String(+ds.pg).replace('.',','); return sheet.m==='edit'?liveEdit('menge'):liveAmt(); }
   if(ds.toplate||ds.direct){ const it=pickToItem(); if(!it) return; sheet.plate.push(it); sheet.open=null; if(ds.direct) return commitPlate(); sheet.q=''; drawSheet(); const q=$('q'); if(q&&innerWidth>640) q.focus(); return; }
   if(ds.prm!=null){ sheet.plate.splice(+ds.prm,1); return drawPlate(); }
-  if(ds.prec){ const items=sheet.plate.filter(p=>p.ref); sheet={m:'recipe',r:recipeFrom(items),back:sheet}; drawSheet(); return; }
+  if(ds.prec){ const items=sheet.plate.filter(p=>p.ref); sheet={m:'recipe',r:recipeFrom(items,(($('pn')||{}).value||sheet.mn||'').trim()),back:sheet}; drawSheet(); return; }
   if(ds.commit) return commitPlate();
   if(ds.fsave){ const name=$('fn').value.trim(); if(!name){ toast('Bitte einen Namen eingeben'); return; } const je100={}; [...NUT,'sfa'].forEach(k=>{ const v=num($('n_'+k).value); if(v!=null) je100[k]=v; });
     if(je100.kcal==null){ toast('Mindestens die Kalorien je 100 g eintragen'); return; }
@@ -184,7 +190,7 @@ document.addEventListener('click',e=>{
     if(!f&&n.sfa!=null&&n.f!=null&&n.sfa>n.f+0.05){ toast('Gesättigte Fettsäuren können nicht über dem Fett liegen'); return; }
     const fl=$('efl').checked; put('log',{...e,name:($('en').value.trim()||e.name).slice(0,60),g:g>0?r1(g):0,n,fl:fl?1:0,datum:$('ek').value||e.datum,zeit:$('ez').value||e.zeit}); USE=null; save(); sheet=null; $('ov').classList.remove('show'); render(); return toast('Gespeichert'); }
   if(ds.edel){ rm('log',sheet.id); USE=null; save(); sheet=null; $('ov').classList.remove('show'); render(); return toast('Eintrag gelöscht'); }
-  if(ds.edup){ const e=D.log[sheet.id]; put('log',{...e,id:uid('e'),zeit:day===today()?nowHM():e.zeit,datum:day}); save(); sheet=null; $('ov').classList.remove('show'); render(); return toast('Noch einmal eingetragen'); }
+  if(ds.edup){ const {mn:_m,...e}=D.log[sheet.id]; put('log',{...e,id:uid('e'),mid:uid('m'),zeit:day===today()?nowHM():e.zeit,datum:day}); save(); sheet=null; $('ov').classList.remove('show'); render(); return toast('Noch einmal eingetragen'); }
   if(ds.zrm!=null){ sheet.r.zutaten.splice(+ds.zrm,1); return drawSheet(); }
   if(ds.rsave){ const r=sheet.r; r.name=$('rn').value.trim(); if(!r.name){ toast('Bitte einen Namen für das Rezept'); return; } if(!(r.zutaten||[]).length){ toast('Das Rezept hat keine Zutaten'); return; }
     r.portionen=Math.max(1,Math.round(num($('rp').value)||1)); r.gesamtG=num($('rg').value)||null; if(!r.id) r.id=uid('r'); put('recipes',r); USE=null; save();
@@ -193,20 +199,28 @@ document.addEventListener('click',e=>{
   if(ds.exp){ const b=new Blob([JSON.stringify(D,null,1)],{type:'application/json'}), u=URL.createObjectURL(b), a=document.createElement('a'); a.href=u; a.download='ernaehrung_'+today()+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000); return toast('Backup gespeichert'); }
   if(ds.imp) return $('impFile').click();
 });
+/* Teile einer Mahlzeit am angezeigten Tag; ältere Mahlzeiten ohne ID bekommen beim Bearbeiten eine (alle Teile gemeinsam) */
+const mealE=key=>entriesOn(day).filter(x=>mKey(x)===key);
+function ensureMid(L,noSave){ const mid=L.find(x=>x.mid)&&L.every(x=>x.mid===L[0].mid)?L[0].mid:null; if(mid) return mid;
+  const n=uid('m'); L.forEach(x=>put('log',{...x,mid:n})); if(!noSave) save(); return n; }
 function setTempo(v,soon){ let k0=G().kcal,k1; setS(s=>{ const o=phDelta(s.phase.art,s.phase.tempo); s.phase.tempo=v; k1=shiftGoal(s,o,phDelta(s.phase.art,v)); }); soon?renderSoon():render(); if(k1!==k0) toast(`Kalorienziel ${fmt(k0)} → ${fmt(k1)} kcal`); }
 /* Foto-Schätzung (Skill „essen-foto“): Code „ESSEN1 [{…},…]“ ins Suchfeld einfügen → alle Teile landen auf dem Teller */
 function fotoCode(s){ s=String(s||'').replace(/[“”„]/g,'"'); if(!/^\s*ESSEN1\b/i.test(s)) return null;
   const m=/^\s*ESSEN1\s*(\[[\s\S]*\]|\{[\s\S]*\})\s*$/i.exec(s); if(!m) return [];
-  let x; try{ x=JSON.parse(m[1]); }catch(_){ return []; } if(!Array.isArray(x)) x=[x];
-  return x.slice(0,20).filter(it=>it&&typeof it==='object'&&+it.kcal>=0).map(it=>{ const n={};
+  let x, mn=''; try{ x=JSON.parse(m[1]); }catch(_){ return []; }
+  if(x&&!Array.isArray(x)&&Array.isArray(x.teile)){ mn=x.m||x.name||''; x=x.teile; } else if(!Array.isArray(x)) x=[x];
+  if(!mn){ const h=x.find(it=>it&&typeof it.m==='string'&&it.m.trim()); if(h) mn=h.m; }   // Name des Gerichts: Feld „m“ (im ersten Teil)
+  const R=x.slice(0,20).filter(it=>it&&typeof it==='object'&&+it.kcal>=0).map(it=>{ const n={};
     ALLK.forEach(k=>{ const v=+it[k]; if(it[k]!=null&&it[k]!==''&&isFinite(v)&&v>=0&&v<20000) n[k]=rK(k,v); });
-    const ml=+it.ml>0&&+it.ml<5000, g=ml?r1(it.ml):+it.g>0&&+it.g<5000?r1(it.g):0; return {ref:null,name:(String(it.t||it.name||'Foto-Schätzung').trim()||'Foto-Schätzung').slice(0,60),g,n,quelle:'foto',...(ml?{fl:1}:{})}; }); }
+    const ml=+it.ml>0&&+it.ml<5000, g=ml?r1(it.ml):+it.g>0&&+it.g<5000?r1(it.g):0; return {ref:null,name:(String(it.t||it.name||'Foto-Schätzung').trim()||'Foto-Schätzung').slice(0,60),g,n,quelle:'foto',...(ml?{fl:1}:{})}; }); R.mn=String(mn||'').trim().slice(0,60); return R; }
 let fqT; document.addEventListener('input',e=>{ const el=e.target;
   if(el.id==='q'&&sheet&&sheet.m==='add'){ const F=fotoCode(el.value);
     if(F){ if(!F.length){ sheet.q=el.value; sheet.open=null; if(!sheet.fw){ sheet.fw=1; toast('Der Code ist unvollständig – bitte komplett kopieren und einfügen.',4000); } return; }   // Hinweis nur einmal, nicht bei jedem Tastendruck
-      sheet.fw=0; sheet.plate.push(...F); sheet.q=''; sheet.open=null; drawSheet(); const k=F.reduce((t,p)=>t+(+p.n.kcal||0),0);
-      return toast(`${F.length} ${F.length===1?'Teil':'Teile'} vom Foto auf dem Teller (${Math.round(k)} kcal) – prüfen, dann „Eintragen“`,4500); }
+      sheet.fw=0; if(F.mn&&!sheet.mid){ const i=$('pn'); if(i&&i.value.trim()) sheet.mn=i.value.trim(); if(!sheet.mn) sheet.mn=F.mn; }
+      sheet.plate.push(...F); sheet.q=''; sheet.open=null; drawSheet(); const k=F.reduce((t,p)=>t+(+p.n.kcal||0),0);
+      return toast(`${F.mn?'„'+F.mn+'“: ':''}${F.length} ${F.length===1?'Teil':'Teile'} vom Foto auf dem Teller (${Math.round(k)} kcal) – prüfen, dann „Eintragen“`,4500); }
     sheet.fw=0; }
+  if(el.id==='pn'&&sheet){ sheet.mn=el.value; return; }
   if(el.id==='q'&&sheet){ sheet.q=el.value; sheet.open=null; return drawRes(); }
   if(el.id==='gIn') return liveAmt();
   if(el.id==='eg') return liveEdit('menge');
@@ -224,6 +238,9 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('change',e=>{ const el=e.target;
   if(el.id==='kgIn'){ const v=num(el.value); if(v==null){ rm('weight','w'+day); } else if(v<25||v>350){ toast('Bitte ein Gewicht in kg eintragen'); return; } else put('weight',{id:'w'+day,datum:day,kg:r1(v*10)/10}); save(); return renderSoon(); }
   if(el.id==='bcIn'){ const v=num(el.value); if(v==null){ rm('mass','m'+day); } else if(v<40||v>200){ toast('Bitte den Bauchumfang in cm eintragen'); return; } else put('mass',{id:'m'+day,datum:day,bauch:r1(v)}); save(); return renderSoon(); }
+  if(el.dataset.mname!=null){ const L=mealE(el.dataset.mname); if(!L.length) return; const v=el.value.trim().slice(0,60), was=day+'|'+el.dataset.mname, mid=ensureMid(L,true);
+    entriesOn(day).filter(x=>x.mid===mid).forEach(x=>{ const {mn:_m,...y}=x; put('log',v?{...y,mn:v}:y); }); save();
+    if(openMeal.delete(was)) openMeal.add(day+'|m:'+mid); renderSoon(); return toast(v?`Umbenannt in „${v}“`:'Name entfernt'); }
   if(el.dataset.goal){ const v=num(el.value); if(el.dataset.goal==='sfa'&&(v==null||v<=0)){ setS(s=>{ s.ziele.sfa=0; }); return renderSoon(); } if(v==null||v<0) return render(); setS(s=>{ s.ziele[el.dataset.goal]=Math.round(v); }); return renderSoon(); }
   if(el.dataset.prof==='sport'){ setS(s=>{ s.sport=+el.value; }); return renderSoon(); }
   if(el.dataset.prof){ const k=el.dataset.prof; setS(s=>{ s.profil[k]=k==='sex'?el.value:num(el.value); }); return renderSoon(); }
@@ -257,7 +274,7 @@ document.addEventListener('pointerdown',()=>{ ptrDown=true; },true);
 function pushSum(){ if(!window.__PI_SYNC) return; const k=today(), t=sumN(entriesOn(k)), g=G(), w=waterSum(k), bud=budget(k);
   const s={v:1,savedAt:Date.now(),zahl:{wert:Math.round(t.kcal),von:bud,einheit:'kcal',label:bud!==g.kcal?'heute (inkl. Sport)':'heute',datum:k},ring:{wert:Math.round(t.kcal),von:bud,label:'kcal'},
     balken:[{l:'P',wert:Math.round(t.p),von:g.p,einheit:'g'},{l:'KH',wert:Math.round(t.kh),von:g.kh,einheit:'g'},{l:'F',wert:Math.round(t.f),von:g.f,einheit:'g'},{l:'H₂O',wert:r1(w/1000),von:r1(g.wasser/1000),einheit:'l',farbe:'#2C7BD6'}],ring2:{wert:r1(w/1000),von:r1(g.wasser/1000),einheit:'l',label:'Wasser',farbe:'#2C7BD6'},
-    zeilen:entriesOn(k).slice(-5).reverse().map(e=>({t:e.name,sub:e.zeit+' · '+Math.round(e.n.kcal||0)+' kcal'})),leerHeute:'Heute noch nichts eingetragen'};
+    zeilen:mealsOf(entriesOn(k)).slice(-5).reverse().map(m=>({t:m.name,sub:m.zeit+' · '+Math.round(sumN(m.L).kcal)+' kcal'+(m.L.length>1?' · '+m.L.length+' Teile':'')})),leerHeute:'Heute noch nichts eingetragen'};
   fetch('/api/sum_essen',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(s)}).catch(()=>{}); }
 function stamp(){ const el=$('saved'); if(el) el.textContent=D.savedAt?'gespeichert '+new Date(D.savedAt).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'noch nichts gespeichert'; }
 let toastT; function toast(m,ms){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),ms||2600); }

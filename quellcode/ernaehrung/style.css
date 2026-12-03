@@ -111,7 +111,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .blk .bh b{color:var(--ink);font-family:var(--mono);font-size:12.5px}
 .blk .bh .sp{margin-right:auto}
 .ent{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 12px;border-top:1px solid var(--border);cursor:pointer;align-items:center;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0}
-.ent:first-of-type{border-top:0}
+.blk>.bh+.ent,.blk>.bh+.meal{border-top:0}
 .ent:hover{background:var(--surface-2)}
 .ent .n{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ent .k{font-family:var(--mono);font-size:13px;font-weight:700;text-align:right}
@@ -270,3 +270,23 @@ body:has(.ov.show) .toast{bottom:auto;top:max(16px,env(safe-area-inset-top));tra
 /* Runde 6b: eigene Lebensmittel aus dem Eintragen-Blatt und aus einem Eintrag heraus bearbeiten */
 .amt .row .sp{flex:1}
 .fref{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}.fref span{flex:1;min-width:160px}
+.meal{border-top:1px solid var(--border)}
+.mh{display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:2px 10px;padding:10px 12px;cursor:pointer;align-items:center;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}
+.mh:hover{background:var(--surface-2)}
+.mh .n{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mh .k{font-family:var(--mono);font-size:13px;font-weight:700;text-align:right}
+.mh svg{width:18px;height:18px;color:var(--faint);transition:transform .15s}
+.meal.open .mh svg{transform:rotate(180deg)}
+.mh .m{font-size:12px;color:var(--muted);grid-column:1/-1;display:flex;gap:4px 10px;flex-wrap:wrap}.mh .m i{font-style:normal}
+.meal.open>.mh{background:var(--surface-2)}
+.mbody{padding:4px 12px 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:10px}
+.mnut{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mnv{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;min-width:0}
+.mnv span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mnv b{font-family:var(--mono);font-size:13.5px}
+.mnv.sub span::before{content:'↳ ';color:var(--faint)}
+.mparts{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.mparts .ent{border-top:1px solid var(--border)}.mparts .ent:first-child{border-top:0}
+.mact{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.mact .lbl{flex:1 1 200px;min-width:0}
+.pname{display:flex;flex-direction:column;gap:4px;width:100%}
+@media(max-width:560px){.mnut{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (pointer:coarse){.mh{min-height:52px}}
