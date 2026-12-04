@@ -295,7 +295,7 @@ body:has(.ov.show) .toast{bottom:auto;top:max(16px,env(safe-area-inset-top));tra
 .mnv.sub span::before{content:'↳ ';color:var(--faint)}
 .mparts{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
 .mparts .ent{border-top:1px solid var(--border)}.mparts .ent:first-child{border-top:0}
-.mact{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.mact .lbl{flex:1 1 200px;min-width:0}
+.mact{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.mact .lbl{flex:1 1 200px;min-width:0}.mact .lbl.mz{flex:0 0 auto}.mact .lbl.mz .in{width:140px}
 .pname{display:flex;flex-direction:column;gap:4px;width:100%}
 @media(max-width:560px){.mnut{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (pointer:coarse){.mh{min-height:52px}}
@@ -773,7 +773,7 @@ function mealHTML(m){ if(m.L.length===1&&!m.named) return entHTML(m.L[0]);
         ${box('Fett',n.f,'g',1)}${box('gesättigt',sf.ft>0&&sf.cov<.5?null:sf.v,'g',1,1)}${box('Salz',n.salz,'g',2)}${alk>0?box('Alkohol',alk,'g',1):box('Menge',mg||null)}</div>
       ${sf.ft>0&&sf.cov<.8?`<div class="mbc">Gesättigte Fettsäuren sind nur für ${Math.round(sf.cov*100)} % des Fetts bekannt.</div>`:''}
       <div class="mparts">${m.L.map(e=>entHTML(e,1)).join('')}</div>
-      <div class="mact"><label class="lbl">Name der Mahlzeit<input class="in" data-mname="${esc(m.key)}" value="${esc(m.L.map(e=>e.mn).find(Boolean)||'')}" placeholder="${esc(m.name)}" maxlength="60"></label>
+      <div class="mact"><label class="lbl">Name der Mahlzeit<input class="in" data-mname="${esc(m.key)}" value="${esc(m.L.map(e=>e.mn).find(Boolean)||'')}" placeholder="${esc(m.name)}" maxlength="60"></label><label class="lbl mz">Uhrzeit<input class="in mono" type="time" data-mzeit="${esc(m.key)}" value="${esc(zs[0]||m.zeit)}" aria-label="Uhrzeit der ganzen Mahlzeit"></label>
         <button class="btn sm" data-madd="${esc(m.key)}">+ Teil hinzufügen</button><button class="btn sm" data-mrec="${esc(m.key)}">Als Rezept speichern</button><button class="btn sm dng" data-mdel="${esc(m.key)}">Löschen</button></div></div>`:''}</div>`; }
 function timeline(E,isT){ const by={}; E.forEach(e=>{ const h=(e.zeit||'12:00').slice(0,2); (by[h]=by[h]||[]).push(e); });
   const nowH=String(new Date().getHours()).padStart(2,'0'); const hs=Object.keys(by); if(isT&&!by[nowH]) hs.push(nowH); hs.sort();
@@ -1132,6 +1132,10 @@ document.addEventListener('change',e=>{ const el=e.target;
   if(el.dataset.mname!=null){ const L=mealE(el.dataset.mname); if(!L.length) return; const v=el.value.trim().slice(0,60), was=day+'|'+el.dataset.mname, mid=ensureMid(L,true);
     entriesOn(day).filter(x=>x.mid===mid).forEach(x=>{ const {mn:_m,...y}=x; put('log',v?{...y,mn:v}:y); }); save();
     if(openMeal.delete(was)) openMeal.add(day+'|m:'+mid); renderSoon(); return toast(v?`Umbenannt in „${v}“`:'Name entfernt'); }
+  if(el.dataset.mzeit!=null){ const L=mealE(el.dataset.mzeit), t=el.value; if(!L.length||!/^\d\d:\d\d$/.test(t)) return renderSoon();   // ganze Mahlzeit verschieben, Abstände zwischen den Teilen bleiben
+    const was=day+'|'+el.dataset.mzeit, mid=ensureMid(L,true), L2=entriesOn(day).filter(x=>x.mid===mid), t0=L2.map(x=>x.zeit||'12:00').sort()[0], sh=hm2m(t)-hm2m(t0); if(!sh) return;
+    L2.forEach(x=>put('log',{...x,zeit:m2hm(hm2m(x.zeit||'12:00')+sh)})); USE=null; save(); if(openMeal.delete(was)) openMeal.add(day+'|m:'+mid); renderSoon();
+    return toast(`${L2.length} ${L2.length===1?'Teil':'Teile'} auf ${t} Uhr verschoben`); }
   if(el.dataset.goal){ const v=num(el.value); if(el.dataset.goal==='sfa'&&(v==null||v<=0)){ setS(s=>{ s.ziele.sfa=0; }); return renderSoon(); } if(v==null||v<0) return render(); setS(s=>{ s.ziele[el.dataset.goal]=Math.round(v); }); return renderSoon(); }
   if(el.dataset.prof==='sport'){ setS(s=>{ s.sport=+el.value; }); return renderSoon(); }
   if(el.dataset.prof){ const k=el.dataset.prof; setS(s=>{ s.profil[k]=k==='sex'?el.value:num(el.value); }); return renderSoon(); }
