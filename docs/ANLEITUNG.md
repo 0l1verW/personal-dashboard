@@ -169,7 +169,7 @@ Unter *Tag* trägt ein Knopf die Menge direkt als Getränk ein. Welche Knöpfe e
 
 ### Mahlzeiten in der Zeitleiste (Ernährung)
 
-Was zusammen eingetragen wird (ein Teller, ein Essen-Foto), ist eine Mahlzeit. In der Zeitleiste steht jede Mahlzeit als eigene Zeile, auch wenn mehrere in dieselbe Stunde fallen. Zugeklappt zeigt sie Name, Uhrzeit, Anzahl der Teile und die addierten Nährwerte (kcal, Eiweiß, Kohlenhydrate, Fett, gesättigte Fettsäuren, Zucker). Antippen klappt sie auf: alle Summen, die einzelnen Teile (antippen zum Bearbeiten) und Knöpfe zum Umbenennen, *+ Teil hinzufügen*, *Als Rezept speichern* und *Löschen*. Über das Feld *Uhrzeit* verschiebst du die ganze Mahlzeit, alle Teile wandern mit. Den Namen gibst du beim Eintragen unter dem Teller ein; ohne Namen setzt die App einen aus den Teilen zusammen. Ältere Einträge mit derselben Uhrzeit gelten als eine Mahlzeit.
+Was zusammen eingetragen wird (ein Teller, ein Essen-Foto), ist eine Mahlzeit. In der Zeitleiste steht jede Mahlzeit als eigene Zeile, auch wenn mehrere in dieselbe Stunde fallen. Zugeklappt zeigt sie Name, Uhrzeit, Anzahl der Teile und die addierten Nährwerte (kcal, Eiweiß, Kohlenhydrate, Fett, gesättigte Fettsäuren, Zucker). Antippen klappt sie auf: alle Summen, die einzelnen Teile (antippen zum Bearbeiten) und Knöpfe zum Umbenennen, *+ Teil hinzufügen*, *Als Rezept speichern* und *Löschen*. Über das Feld *Datum und Uhrzeit* verschiebst du die ganze Mahlzeit, auch auf einen anderen Tag; alle Teile wandern mit. Den Namen gibst du beim Eintragen unter dem Teller ein; ohne Namen setzt die App einen aus den Teilen zusammen. Ältere Einträge mit derselben Uhrzeit gelten als eine Mahlzeit.
 
 ### Kalender-Abo (Aufgaben)
 

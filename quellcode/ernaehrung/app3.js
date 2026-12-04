@@ -241,10 +241,10 @@ document.addEventListener('change',e=>{ const el=e.target;
   if(el.dataset.mname!=null){ const L=mealE(el.dataset.mname); if(!L.length) return; const v=el.value.trim().slice(0,60), was=day+'|'+el.dataset.mname, mid=ensureMid(L,true);
     entriesOn(day).filter(x=>x.mid===mid).forEach(x=>{ const {mn:_m,...y}=x; put('log',v?{...y,mn:v}:y); }); save();
     if(openMeal.delete(was)) openMeal.add(day+'|m:'+mid); renderSoon(); return toast(v?`Umbenannt in „${v}“`:'Name entfernt'); }
-  if(el.dataset.mzeit!=null){ const L=mealE(el.dataset.mzeit), t=el.value; if(!L.length||!/^\d\d:\d\d$/.test(t)) return renderSoon();   // ganze Mahlzeit verschieben, Abstände zwischen den Teilen bleiben
-    const was=day+'|'+el.dataset.mzeit, mid=ensureMid(L,true), L2=entriesOn(day).filter(x=>x.mid===mid), t0=L2.map(x=>x.zeit||'12:00').sort()[0], sh=hm2m(t)-hm2m(t0); if(!sh) return;
-    L2.forEach(x=>put('log',{...x,zeit:m2hm(hm2m(x.zeit||'12:00')+sh)})); USE=null; save(); if(openMeal.delete(was)) openMeal.add(day+'|m:'+mid); renderSoon();
-    return toast(`${L2.length} ${L2.length===1?'Teil':'Teile'} auf ${t} Uhr verschoben`); }
+  if(el.dataset.mzeit!=null){ const L=mealE(el.dataset.mzeit), m=/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)/.exec(el.value||''); if(!L.length||!m) return renderSoon();   // ganze Mahlzeit verschieben (Tag und Uhrzeit), Abstände zwischen den Teilen bleiben
+    const [,d,t]=m, was=day+'|'+el.dataset.mzeit, mid=ensureMid(L,true), L2=entriesOn(day).filter(x=>x.mid===mid), t0=L2.map(x=>x.zeit||'12:00').sort()[0], sh=hm2m(t)-hm2m(t0); if(!sh&&d===day) return;
+    L2.forEach(x=>put('log',{...x,zeit:m2hm(hm2m(x.zeit||'12:00')+sh),datum:d})); USE=null; save(); if(openMeal.delete(was)) openMeal.add(d+'|m:'+mid); const neu=d!==day; if(neu) day=d; render();
+    return toast(`${L2.length} ${L2.length===1?'Teil':'Teile'} auf ${neu?kDate(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})+', ':''}${t} Uhr verschoben`); }
   if(el.dataset.goal){ const v=num(el.value); if(el.dataset.goal==='sfa'&&(v==null||v<=0)){ setS(s=>{ s.ziele.sfa=0; }); return renderSoon(); } if(v==null||v<0) return render(); setS(s=>{ s.ziele[el.dataset.goal]=Math.round(v); }); return renderSoon(); }
   if(el.dataset.prof==='sport'){ setS(s=>{ s.sport=+el.value; }); return renderSoon(); }
   if(el.dataset.prof){ const k=el.dataset.prof; setS(s=>{ s.profil[k]=k==='sex'?el.value:num(el.value); }); return renderSoon(); }
