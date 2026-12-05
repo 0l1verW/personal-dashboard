@@ -152,7 +152,7 @@ function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return; const X='<button
   if(s.m==='tedit'){ const t=D.trainings[s.t];
     d.innerHTML=`<div class="dh"><h3 id="dlgT">Training</h3>${X}</div><div class="db"><div class="form">
       <label class="lbl w2">Name<input class="in" id="tn" value="${esc(t.name)}"></label>
-      <label class="lbl">Datum<input class="in" type="date" id="td" value="${t.datum}"></label><label class="lbl">Beginn<input class="in" type="time" id="ts" value="${fHM(t.start)}"></label>
+      <label class="lbl w2">Beginn<input class="in" type="datetime-local" id="tdt" value="${t.datum}T${fHM(t.start)}"></label>
       ${t.ende?`<label class="lbl">Ende<input class="in" type="time" id="te" value="${fHM(t.ende)}"></label>`:''}</div></div>
       <div class="df"><span style="flex:1"></span><button class="btn pri" data-tsave="1">Speichern</button></div>`; return; }
   if(s.m==='data'){ d.innerHTML=`<div class="dh"><h3 id="dlgT">Daten &amp; Backup</h3>${X}</div><div class="db">

@@ -76,7 +76,7 @@ document.addEventListener('click',e=>{
   if(t&&ds.sdel&&sheet&&sheet.m==='satz'&&sheet.i!=null){ if(!armed(b,'Wirklich löschen?')) return; const s=t.saetze[sheet.i]; if(!s) return closeSheet();
     t.saetze.splice(sheet.i,1); renum(t,s.uebung); put('trainings',t); save(); closeSheet(); render(); toast('Satz gelöscht'); return; }
   if(t&&ds.tedit){ openSheet({m:'tedit',t:t.id}); return; }
-  if(t&&ds.tsave){ const n=$('tn').value.trim()||'Training', d=$('td').value||t.datum, st=$('ts').value, en=$('te')?$('te').value:null;
+  if(t&&ds.tsave){ const n=$('tn').value.trim()||'Training', dtm=/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)/.exec($('tdt').value||''), d=dtm?dtm[1]:t.datum, st=dtm?dtm[2]:'', en=$('te')?$('te').value:null;
     const at=(k,hm)=>new Date(k+'T'+(hm||'00:00')).getTime(); let s=st?at(d,st):t.start, x=t.ende;
     if(t.ende&&en){ x=at(d,en); if(x<s) x+=864e5; }
     if(!t.ende&&s>Date.now()){ toast('Ein laufendes Training kann nicht in der Zukunft beginnen'); return; }

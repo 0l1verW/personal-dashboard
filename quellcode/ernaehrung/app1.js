@@ -98,6 +98,8 @@ const defG=f=>{ const u=usage()[f.id]; return u&&u.g?u.g:(f.portionen&&f.portion
 const entriesOn=k=>live('log').filter(e=>e.datum===k).sort((a,b)=>(a.zeit||'').localeCompare(b.zeit||'')||a.upd-b.upd);
 /* Mahlzeiten: Teile mit derselben Mahlzeit-ID (mid) gehören zusammen, der Name (mn) steht an jedem Teil.
    Ältere Einträge ohne mid: alles mit genau derselben Uhrzeit gilt als eine Mahlzeit (so wurde ein Teller eingetragen). */
+/* Datum + Uhrzeit in einem Feld (datetime-local) */
+const dtV=(k,z)=>k+'T'+(z||'12:00'), dtP=v=>{ const m=/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)/.exec(v||''); return m?{k:m[1],z:m[2]}:null; };
 const mKey=e=>e.mid?'m:'+e.mid:'z:'+(e.zeit||'12:00');
 const kurzN=s=>String(s||'').split(',')[0].trim();
 function mealName(L){ const n=L.map(e=>e.mn).find(Boolean); if(n) return n; if(L.length===1) return L[0].name;
