@@ -286,7 +286,7 @@ body:has(.ov.show) .toast{bottom:auto;top:max(16px,env(safe-area-inset-top));tra
 .mnv.sub span::before{content:'↳ ';color:var(--faint)}
 .mparts{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
 .mparts .ent{border-top:1px solid var(--border)}.mparts .ent:first-child{border-top:0}
-.mact{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.mact .lbl{flex:1 1 200px;min-width:0}.mact .lbl.mz{flex:0 0 auto}.mact .lbl.mz .in{width:240px;max-width:100%}
+.mact{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.mact .lbl{flex:1 1 200px;min-width:0}.mact .lbl.mz{flex:0 0 auto}.mact .lbl.mz .in{width:auto;max-width:100%}
 .pname{display:flex;flex-direction:column;gap:4px;width:100%}
 @media(max-width:560px){.mnut{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (pointer:coarse){.mh{min-height:52px}}

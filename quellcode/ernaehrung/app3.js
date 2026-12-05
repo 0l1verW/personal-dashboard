@@ -4,7 +4,7 @@ function closeSheet(){ if(sheet&&sheet.m==='add'&&sheet.plate.length&&!confirm('
 const EVK=['kcal','p','kh','f','sfa'];   // direkt änderbare Werte bei Einträgen ohne Lebensmittel (Schnell-Eintrag, Foto)
 function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
   if(s.m==='add'){ d.innerHTML=`<div class="dh"><h3 id="dlgT">${s.mid?`Zu „${esc(s.mt)}“ hinzufügen`:'Eintragen'}</h3><button class="x" data-close="1" aria-label="Schließen">×</button></div>
-    <div class="db"><div class="when">für <input class="in" type="datetime-local" id="sdt" value="${dtV(s.k,s.zeit)}" aria-label="Datum und Uhrzeit"></div>
+    <div class="db"><div class="when">für <input class="in" type="date" id="sk" value="${s.k}" aria-label="Datum"> um <input class="in" type="time" id="sz" value="${s.zeit}" aria-label="Uhrzeit"></div>
       <div class="srow"><div class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="in" id="q" type="search" placeholder="Lebensmittel, Rezept oder Barcode-Nummer …" value="${esc(s.q)}" autocomplete="off" aria-label="Suchen"></div>${SCAN_OK()?`<button class="ibtn" data-scan="add" aria-label="Barcode fotografieren" title="Barcode fotografieren">${CAM}</button>`:''}</div>
       <div class="chips">${[['alle','Alle'],['zuletzt','Zuletzt'],['eigen','Eigene'],['rezepte','Rezepte']].map(([k,l])=>`<button class="chip${s.tab===k?' on':''}" data-stab="${k}">${l}</button>`).join('')}
         <span style="flex:1"></span><button class="btn sm" data-quick="1">Schnell-Eintrag</button><button class="btn sm" data-fnew="add">+ Neu</button></div>
@@ -30,7 +30,7 @@ function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
     <div class="db"><div class="amt" style="border:0;border-radius:12px"><div class="row"><input class="in gin" id="eg" inputmode="decimal" value="${e.g>0?String(e.g).replace('.',','):''}"${f?'':' placeholder="–"'} aria-label="Menge${f?'':' (optional)'}"><span>${unitOf(e)}${f?'':' <span class="cap">(optional)</span>'}</span>
       ${f?(f.portionen||[]).map(p=>`<button class="chip" data-pg="${p.g}">${esc(p.l)} (${fmt(p.g)} ${unitOf(e)})</button>`).join(''):''}</div><div class="live" id="elive"></div></div>
       <label class="sent" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="efl" ${e.fl?'checked':''} style="width:20px;height:20px;accent-color:var(--accent)"> Getränk (Menge in ml, zählt zum Trinken${e.n&&+e.n.alk>0?' – mit Alkohol nicht':''})</label>
-      <div class="when">am <input class="in" type="datetime-local" id="edt" value="${dtV(e.datum,e.zeit)}" aria-label="Datum und Uhrzeit"></div>
+      <div class="when">am <input class="in" type="date" id="ek" value="${e.datum}" aria-label="Datum"> um <input class="in" type="time" id="ez" value="${e.zeit}" aria-label="Uhrzeit"></div>
       <label class="lbl">Bezeichnung<input class="in" id="en" value="${esc(e.name)}"></label>
       ${f&&f.quelle==='eigen'?`<div class="fref"><span>Werte kommen aus deinem Lebensmittel „${esc(f.name)}“ (${fmt(f.je100.kcal)} kcal je 100 ${unitOf(f)}).</span><button class="btn sm" data-fedit="${esc(f.id)}">Nährwerte bearbeiten</button></div>`:''}
       ${f?'':`<div class="form">${EVK.map(k=>`<label class="lbl">${NLX[k]} (${k==='kcal'?'kcal':'g'})<input class="in mono" id="ev_${k}" inputmode="decimal" value="${e.n&&e.n[k]!=null?String(e.n[k]).replace('.',','):''}"></label>`).join('')}</div><p class="cap">${e.quelle==='foto'?'Foto-Schätzung':'Schnell-Eintrag'}: Werte direkt korrigieren. Die Menge ist freiwillig – steht eine drin, rechnet eine neue Menge die Werte mit.</p>`}</div>
@@ -101,7 +101,7 @@ function drawPlate(){ const el=$('plate'); if(!el) return; const P=sheet.plate, 
     :'<span class="cap">Lebensmittel antippen, Menge wählen, auf den Teller legen – dann alles zusammen eintragen.</span>'; }
 function pickToItem(){ const f=food(sheet.open), g=num($('gIn').value); if(!f||!(g>0)){ toast(isFl(f)?'Menge in ml eintragen':'Menge in Gramm eintragen'); return null; }
   return {ref:f.id,name:f.name,g,n:scale(f.je100,g),quelle:f.quelle,...(isFl(f)?{fl:1}:{})}; }
-function commitPlate(){ const s=sheet; if(!s.plate.length) return; const p=dtP(($('sdt')||{}).value)||{}, k=p.k||s.k, z=p.z||s.zeit;
+function commitPlate(){ const s=sheet; if(!s.plate.length) return; const k=$('sk').value||s.k, z=$('sz').value||s.zeit;
   addEntries(s.plate,k,z,{mid:s.mid,mn:s.mid?s.mn:(($('pn')||{}).value||'')}); const n=s.plate.length; s.plate=[]; sheet=null; $('ov').classList.remove('show'); day=k; render(); toast(`${n} ${n===1?'Eintrag':'Einträge'} gespeichert`); }
 function recipeFrom(items,name){ return {id:null,name:name||'',portionen:1,gesamtG:null,zutaten:items.map(it=>{ const f=food(it.ref); return {ref:it.ref,name:it.name,g:it.g,n100:f?{...f.je100}:scaleN(it.n,100/(it.g||100))}; })}; }
 
@@ -128,7 +128,7 @@ document.addEventListener('click',e=>{
   if(ds.mdel){ const L=mealE(ds.mdel); if(!L.length||!confirm(`„${mealName(L)}“ mit ${L.length} ${L.length===1?'Teil':'Teilen'} löschen?`)) return; L.forEach(x=>rm('log',x.id)); USE=null; save(); render(); return toast('Mahlzeit gelöscht'); }
   if(ds.bcopy){ const [H,k]=ds.bcopy.split('|'), L=blkE(H); copyEntries(L,k,()=>L[0].zeit); openBlk=null; render(); return toast(`${L.length} Einträge nach ${fDay(k).t.toLowerCase()} kopiert`); }
   if(ds.brec){ sheet={m:'recipe',r:recipeFrom(blkE(ds.brec))}; drawSheet(); $('ov').classList.add('show'); return; }
-  if(ds.bmove){ const L=blkE(ds.bmove), p=dtP($('bDT').value), t=p&&p.z, d=p&&p.k; if(!L.length||!p) return; const sh=hm2m(t)-hm2m(L[0].zeit);
+  if(ds.bmove){ const L=blkE(ds.bmove), t=$('bT').value, d=$('bD').value; if(!L.length||!t||!d) return; const sh=hm2m(t)-hm2m(L[0].zeit);
     L.forEach(x=>put('log',{...x,zeit:m2hm(hm2m(x.zeit)+sh),datum:d})); USE=null; save(); openBlk=null; if(d!==day) day=d; render(); return toast(d!==L[0].datum?`${L.length} ${L.length===1?'Eintrag':'Einträge'} verschoben`:'Uhrzeit geändert'); }   // Abstände im Block bleiben erhalten
   if(ds.bdel){ const L=blkE(ds.bdel); if(!confirm(`${L.length} Einträge um ${ds.bdel} Uhr löschen?`)) return; L.forEach(x=>rm('log',x.id)); USE=null; openBlk=null; save(); return render(); }
   if(ds.dcopy){ const [from,to]=ds.dcopy.split('|'), tgt=to||day, L=entriesOn(from); copyEntries(L,tgt); day=tgt; render(); return toast(`${L.length} Einträge übernommen`); }
@@ -188,7 +188,7 @@ document.addEventListener('click',e=>{
     const n=liveEdit();
     if(!f&&n.kcal==null){ toast('Mindestens die Kalorien eintragen'); $('ev_kcal').focus(); return; }
     if(!f&&n.sfa!=null&&n.f!=null&&n.sfa>n.f+0.05){ toast('Gesättigte Fettsäuren können nicht über dem Fett liegen'); return; }
-    const fl=$('efl').checked; put('log',{...e,name:($('en').value.trim()||e.name).slice(0,60),g:g>0?r1(g):0,n,fl:fl?1:0,datum:(dtP($('edt').value)||{}).k||e.datum,zeit:(dtP($('edt').value)||{}).z||e.zeit}); USE=null; save(); sheet=null; $('ov').classList.remove('show'); render(); return toast('Gespeichert'); }
+    const fl=$('efl').checked; put('log',{...e,name:($('en').value.trim()||e.name).slice(0,60),g:g>0?r1(g):0,n,fl:fl?1:0,datum:$('ek').value||e.datum,zeit:$('ez').value||e.zeit}); USE=null; save(); sheet=null; $('ov').classList.remove('show'); render(); return toast('Gespeichert'); }
   if(ds.edel){ rm('log',sheet.id); USE=null; save(); sheet=null; $('ov').classList.remove('show'); render(); return toast('Eintrag gelöscht'); }
   if(ds.edup){ const {mn:_m,...e}=D.log[sheet.id]; put('log',{...e,id:uid('e'),mid:uid('m'),zeit:day===today()?nowHM():e.zeit,datum:day}); save(); sheet=null; $('ov').classList.remove('show'); render(); return toast('Noch einmal eingetragen'); }
   if(ds.zrm!=null){ sheet.r.zutaten.splice(+ds.zrm,1); return drawSheet(); }
@@ -241,8 +241,8 @@ document.addEventListener('change',e=>{ const el=e.target;
   if(el.dataset.mname!=null){ const L=mealE(el.dataset.mname); if(!L.length) return; const v=el.value.trim().slice(0,60), was=day+'|'+el.dataset.mname, mid=ensureMid(L,true);
     entriesOn(day).filter(x=>x.mid===mid).forEach(x=>{ const {mn:_m,...y}=x; put('log',v?{...y,mn:v}:y); }); save();
     if(openMeal.delete(was)) openMeal.add(day+'|m:'+mid); renderSoon(); return toast(v?`Umbenannt in „${v}“`:'Name entfernt'); }
-  if(el.dataset.mzeit!=null){ const L=mealE(el.dataset.mzeit), m=/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)/.exec(el.value||''); if(!L.length||!m) return renderSoon();   // ganze Mahlzeit verschieben (Tag und Uhrzeit), Abstände zwischen den Teilen bleiben
-    const [,d,t]=m, was=day+'|'+el.dataset.mzeit, mid=ensureMid(L,true), L2=entriesOn(day).filter(x=>x.mid===mid), t0=L2.map(x=>x.zeit||'12:00').sort()[0], sh=hm2m(t)-hm2m(t0); if(!sh&&d===day) return;
+  if(el.dataset.mzeit!=null||el.dataset.mdatum!=null){ const key=el.dataset.mzeit!=null?el.dataset.mzeit:el.dataset.mdatum, box=el.closest('.mact'), dv=(box.querySelector('[data-mdatum]')||{}).value, tv=(box.querySelector('[data-mzeit]')||{}).value, L=mealE(key), m=/^\d{4}-\d\d-\d\d$/.test(dv||'')&&/^\d\d:\d\d$/.test(tv||'')?[0,dv,tv]:null; if(!L.length||!m) return renderSoon();   // ganze Mahlzeit verschieben (Tag und Uhrzeit), Abstände zwischen den Teilen bleiben
+    const [,d,t]=m, was=day+'|'+key, mid=ensureMid(L,true), L2=entriesOn(day).filter(x=>x.mid===mid), t0=L2.map(x=>x.zeit||'12:00').sort()[0], sh=hm2m(t)-hm2m(t0); if(!sh&&d===day) return;
     L2.forEach(x=>put('log',{...x,zeit:m2hm(hm2m(x.zeit||'12:00')+sh),datum:d})); USE=null; save(); if(openMeal.delete(was)) openMeal.add(d+'|m:'+mid); const neu=d!==day; if(neu) day=d; render();
     return toast(`${L2.length} ${L2.length===1?'Teil':'Teile'} auf ${neu?kDate(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})+', ':''}${t} Uhr verschoben`); }
   if(el.dataset.goal){ const v=num(el.value); if(el.dataset.goal==='sfa'&&(v==null||v<=0)){ setS(s=>{ s.ziele.sfa=0; }); return renderSoon(); } if(v==null||v<0) return render(); setS(s=>{ s.ziele[el.dataset.goal]=Math.round(v); }); return renderSoon(); }
@@ -254,7 +254,7 @@ document.addEventListener('change',e=>{ const el=e.target;
   if(el.dataset.mikro){ setS(s=>{ s.mikro=el.checked; }); return render(); }
   if(el.dataset.fast){ setS(s=>{ if(el.dataset.fast==='on') s.fasten.on=el.checked; else { const v=num(el.value); if(v>=8&&v<=23) s.fasten.h=Math.round(v); } }); return el.dataset.fast==='on'?render():renderSoon(); }
   if(el.dataset.zg!=null&&sheet&&sheet.m==='recipe'){ const v=num(el.value); if(v>0) sheet.r.zutaten[+el.dataset.zg].g=v; return drawSheet(); }
-  if(el.id==='sdt'&&sheet){ const p=dtP(el.value); if(p){ sheet.k=p.k; sheet.zeit=p.z; } }
+  if(el.id==='sk'&&sheet) sheet.k=el.value; if(el.id==='sz'&&sheet) sheet.zeit=el.value;
   if(el.id==='scanFile'&&el.files[0]){ const file=el.files[0], to=scanFor; el.value=''; toast('Barcode wird gelesen …',60000);
     decodeBarcode(file).then(code=>gotCode(code,to)).catch(()=>toast('Der Barcode-Leser ist nur verfügbar, wenn die Seite vom Pi geöffnet wird.')); return; }
   if(el.id==='impFile'&&el.files[0]){ const r=new FileReader(); r.onload=()=>{ let x=null; try{ x=JSON.parse(r.result); }catch(_){}
