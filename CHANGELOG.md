@@ -5,6 +5,11 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 ## Unveröffentlicht
 
 ### Hinzugefügt
+- Training: Ziel je Übung (Sätze, Wiederholungsbereich, Pause, Gewichtssprung) in der Vorlage; die App schlägt daraus beim nächsten Mal mehr Gewicht, +1 Wiederholung oder „halten“ vor.
+- Training: Pausen-Countdown mit ±15 s für Übungen mit Ziel; nach dem letzten geplanten Satz geht es mit der nächsten Übung weiter.
+- Training: „Als Nächstes“ auf der Startansicht und der Kachel, Reihenfolge der Vorlagen änderbar.
+- Training: „Sätze pro Muskel“ je Woche mit einstellbarem Zielbereich, Muskeln je Übung zuordenbar.
+- Training: Aufwärmsätze aus dem Arbeitsgewicht berechnen; sie zählen nicht bei Volumen, Bestwerten und Satzzahlen.
 - System: Sicherungen einstellbar unter „Wohin, wann und wie lange“ – Rhythmus der Komplettsicherung (täglich, alle 2 oder 3 Tage, wöchentlich), Anzahl der aufbewahrten Komplettsicherungen auf SD-Karte und USB-Stick, Tageskopien je Tool an/aus und Aufbewahrungsdauer, Download-Erinnerung (Tage, 0 = aus), „Standardwerte“. Ohne Änderung bleibt alles wie bisher.
 - Ernährung: Teile einer Mahlzeit stehen in der Zeitleiste zusammen unter dem Namen des Gerichts – zugeklappt mit addierten Nährwerten (auch gesättigte Fettsäuren und Zucker), aufgeklappt mit allen Summen, den Teilen und Knöpfen zum Umbenennen, Ergänzen, als Rezept Speichern und Löschen. Mehrere Mahlzeiten in derselben Stunde stehen getrennt. Name der Mahlzeit beim Eintragen unter dem Teller.
 - Ernährung: Datum und Uhrzeit je Mahlzeit im aufgeklappten Gericht änderbar – alle Teile wandern mit (auch auf einen anderen Tag), ihre Abstände bleiben erhalten.

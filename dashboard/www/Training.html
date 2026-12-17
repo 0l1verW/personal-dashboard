@@ -199,6 +199,35 @@ body:has(.ov.show) .toast{bottom:auto;top:max(16px,env(safe-area-inset-top));tra
 
 /* schmale Handys: Gewicht wie 102,5 passt neben die ±-Knöpfe */
 @media(max-width:440px){.tim .ent,.dlg .form{gap:8px}.step{gap:4px}.step button{width:40px;height:48px;font-size:20px}.step .in{font-size:17px;padding:6px 2px}}
+
+/* Als Nächstes, Ziele, Pausen-Countdown, Aufwärmsätze, Sätze pro Muskel */
+.vk.next{grid-column:1/-1;border-color:var(--accent);background:var(--accent-soft)}
+.vk .nx{font-style:normal;font-size:12px;font-weight:700;color:var(--accent)}
+.vk.next b{font-size:20px}
+.uh .us .zl{color:var(--muted)}.uh .us .zl b{font:600 12.5px var(--body);color:var(--ink)}.uh .us .zl b.ok{color:var(--good-ink)}
+.uh .us .sg{color:var(--ink);font-weight:600}.uh .us .sg.hoch{color:var(--good-ink)}
+.sr2.auf .w{color:var(--muted);font-weight:500}
+.tim .plan{font-family:var(--mono);font-size:13px;font-weight:700;margin-top:2px}
+.prow{display:flex;align-items:center;gap:10px}.prow .pbar{flex:1}
+.pbar{height:6px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:99px;background:var(--pause)}
+.tim.pause.um{border-color:var(--good-ink)}.tim.pause.um .ph,.tim.pause.um .clk{color:var(--good-ink)}.tim.um .pbar i{background:var(--good-ink)}
+.zform{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.zform .lbl{grid-column:span 2}.zform .w3{grid-column:span 3}
+.zbox{padding:4px 10px 12px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}.zbox .zform{width:100%}
+.btn.an{border-color:var(--accent);color:var(--accent)}
+.ck{display:flex;gap:10px;align-items:center;font-size:13.5px;min-height:44px;cursor:pointer}.ck input{width:20px;height:20px;flex:none;accent-color:var(--accent-fill)}
+.chip.halb{border-color:var(--ink);color:var(--ink)}
+.mus{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.mr{display:grid;grid-template-columns:84px minmax(0,1fr) 80px;gap:10px;align-items:center;font-size:13px}
+.mr .b{position:relative;height:12px;border-radius:99px;background:var(--surface-2);border:1px solid var(--border);overflow:hidden}
+.mr .b u{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--good-ink) 22%,transparent)}
+.mr .b i{position:absolute;left:0;top:3px;bottom:3px;border-radius:99px;background:var(--pause)}
+.mr.ok .b i{background:var(--good-ink)}.mr.hi .b i{background:var(--gold)}
+.mr .v{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}.mr .v b{font-family:var(--mono);font-size:13.5px;color:var(--ink)}
+.mfuss{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}.mfuss .cap{flex:1 1 220px}
+.mz{display:grid;grid-template-columns:minmax(0,1fr) 70px auto 70px;gap:8px;align-items:center;font-size:14px}.mz .in{text-align:center}
+@media(max-width:640px){.vrow{flex-wrap:wrap}.vrow .n{flex:1 0 100%}.vrow .btn:first-of-type{margin-right:auto}}
 </style>
 </head>
 <body>
@@ -264,9 +293,22 @@ const STARTUEB=[['u-bank','Bankdrücken','Brust'],['u-schraeg','Schrägbankdrüc
 const STARTVOR=[['v-push','Push',['u-bank','u-schraeg','u-schulter','u-seit','u-trizeps']],['v-pull','Pull',['u-klimm','u-rudern','u-latzug','u-face','u-bizeps']],
   ['v-beine','Beine',['u-kniebeuge','u-rdl','u-beinpresse','u-beinbeuger','u-waden']]];
 
+/* ---------- Muskeln (für „Sätze pro Muskel“) ---------- */
+const MUSKELN={brust:'Brust',ruecken:'Rücken',schulter:'Schultern',bizeps:'Bizeps',trizeps:'Trizeps',quad:'Quadrizeps',bein:'Beinbeuger',gesaess:'Gesäß',waden:'Waden',bauch:'Bauch'};
+const MZSTD={brust:[10,20],ruecken:[10,20],quad:[10,20],schulter:[6,15],bizeps:[6,15],trizeps:[6,15],bein:[6,15],gesaess:[6,15],waden:[6,15],bauch:[6,15]};   // Faustwerte, einstellbar (set.mz)
+/* Startübungen: [Hauptmuskeln, mitbeteiligte]. Nicht gespeichert – erst eine eigene Zuordnung (haupt/neben) landet in der Übung. */
+const MUSKUEB={'u-bank':[['brust'],['trizeps','schulter']],'u-schraeg':[['brust'],['schulter','trizeps']],'u-schulter':[['schulter'],['trizeps']],'u-seit':[['schulter'],[]],'u-trizeps':[['trizeps'],[]],
+  'u-klimm':[['ruecken'],['bizeps']],'u-rudern':[['ruecken'],['bizeps','schulter']],'u-latzug':[['ruecken'],['bizeps']],'u-face':[['schulter'],['ruecken']],'u-bizeps':[['bizeps'],[]],
+  'u-kniebeuge':[['quad'],['gesaess','bein']],'u-rdl':[['bein'],['gesaess','ruecken']],'u-beinpresse':[['quad'],['gesaess']],'u-beinbeuger':[['bein'],[]],'u-waden':[['waden'],[]],'u-plank':[['bauch'],[]]};
+const MUSKGR={Brust:'brust','Rücken':'ruecken',Schultern:'schulter',Bauch:'bauch'};
+function muskVon(u,gruppe){ if(u&&Array.isArray(u.haupt)) return {haupt:u.haupt.filter(m=>MUSKELN[m]),neben:(u.neben||[]).filter(m=>MUSKELN[m])};
+  const g=gruppe||(u&&u.gruppe), st=u&&STARTUEB.find(x=>x[0]===u.id); if(st&&st[2]===g){ const [h,n]=MUSKUEB[u.id]; return {haupt:h.slice(),neben:n.slice()}; }
+  return {haupt:MUSKGR[g]?[MUSKGR[g]]:[],neben:[]}; }
+const mZiel=m=>(D.set.mz&&Array.isArray(D.set.mz[m])&&D.set.mz[m])||MZSTD[m];
+
 /* ---------- Zustand ---------- */
-const DEFSET=()=>({upd:0,wochenziel:3,schritt:2.5});   // wochenziel: Trainings pro Woche (Ring auf der Kachel) · schritt: kg je ±-Tipp
-let D, view='start', tId=null, progU=null, sheet=null, noteOpen={};
+const DEFSET=()=>({upd:0,wochenziel:3,schritt:2.5,mz:null});   // wochenziel: Trainings pro Woche (Ring auf der Kachel) · schritt: kg je ±-Tipp · mz: eigene Satz-Ziele je Muskel {muskel:[von,bis]}
+let D, view='start', tId=null, progU=null, sheet=null, noteOpen={}, mWo=0;
 function normalize(x){
   x=x&&typeof x==='object'&&!Array.isArray(x)?x:{};
   ['uebungen','vorlagen','trainings'].forEach(c=>{ if(!x[c]||typeof x[c]!=='object'||Array.isArray(x[c])) x[c]={}; });
@@ -279,7 +321,7 @@ function normalize(x){
   x.app=APP; x.v=1; x.savedAt=+x.savedAt||0; return x; }
 function trN(t){ if(!t||t.del) return t;   // Training: fehlende Felder mit Standardwert (keine Daten gehen verloren)
   if(!Array.isArray(t.saetze)) t.saetze=[]; if(!Array.isArray(t.reihe)) t.reihe=[]; if(!t.uebNotiz||typeof t.uebNotiz!=='object') t.uebNotiz={};
-  if(!t.namen||typeof t.namen!=='object') t.namen={}; if(t.notiz==null) t.notiz=''; if(!t.name) t.name='Training';
+  if(!t.namen||typeof t.namen!=='object') t.namen={}; ['ziel','auf'].forEach(k=>{ if(!t[k]||typeof t[k]!=='object'||Array.isArray(t[k])) t[k]={}; }); if(t.notiz==null) t.notiz=''; if(!t.name) t.name='Training';
   t.saetze.forEach(s=>{ if(s.uebung&&!t.reihe.includes(s.uebung)) t.reihe.push(s.uebung); });
   return t; }
 function load(){ let x=null; try{ x=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){} D=normalize(x); }
@@ -301,21 +343,53 @@ const norm=s=>String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe'
 /* ---------- Trainings ---------- */
 const trainings=()=>live('trainings').map(trN).sort((a,b)=>b.start-a.start);
 const laufend=()=>trainings().find(t=>!t.ende)||null;
-const satzVon=(t,u)=>t.saetze.filter(s=>s.uebung===u);
+const alleVon=(t,u)=>t.saetze.filter(s=>s.uebung===u);
+const satzVon=(t,u)=>t.saetze.filter(s=>s.uebung===u&&!s.auf);   // nur Arbeitssätze – Aufwärmsätze (auf:1) zählen nirgends mit
+const nSaetze=t=>t.saetze.filter(s=>!s.auf).length;
+const sW=n=>n+' '+(n===1?'Satz':'Sätze');
 /* letztes anderes Training mit dieser Übung (vor `vor`) */
 function vorher(u,vor,ohne){ for(const t of trainings()){ if(t.id===ohne||!(t.start<vor)) continue; const S=satzVon(t,u); if(S.length) return {t,S}; } return null; }
-/* Vorschlag für den nächsten Satz: der vorige Satz dieses Trainings, sonst der gleiche Satz vom letzten Mal */
-function vorschlag(t,u){ const S=satzVon(t,u); if(S.length){ const s=S[S.length-1]; return {kg:s.kg,wdh:s.wdh}; }
+
+/* ---------- Ziel je Übung: {saetze,von,bis,pause (s, 0 = keins),plus (kg)} – steht in der Vorlage (vorlage.ziel[u]) und wird beim Start ins Training kopiert ---------- */
+const ZSTD=()=>({saetze:3,von:8,bis:12,pause:120,plus:+D.set.schritt||2.5});
+function zN(z){ if(!z||typeof z!=='object') return null; const g=(v,lo,hi,d)=>{ v=num(v); return v==null?d:Math.min(hi,Math.max(lo,v)); };
+  let von=Math.round(g(z.von,1,999,8)), bis=Math.round(g(z.bis,1,999,12)); if(bis<von) [von,bis]=[bis,von];
+  return {saetze:Math.round(g(z.saetze,1,12,3)),von,bis,pause:Math.round(g(z.pause,0,900,0)),plus:g(z.plus,0.25,50,+D.set.schritt||2.5)}; }
+const zBer=z=>z.von===z.bis?String(z.von):z.von+'–'+z.bis;
+const zTxt=z=>z.saetze+' × '+zBer(z);
+const zielVon=(t,u)=>zN(t.ziel&&t.ziel[u]);
+function zielSuche(u){ for(const v of vorlagen()){ const z=zN(v.ziel&&v.ziel[u]); if(z) return z; } return null; }
+/* Steigerung: erst Wiederholungen bis zur Obergrenze, dann mehr Gewicht. Grundlage sind die Arbeitssätze vom letzten Mal mit dem schwersten Gewicht. */
+function steigerung(t,u){ const z=zielVon(t,u), p=z&&vorher(u,t.start,t.id); if(!p) return null;
+  const S=p.S.filter(s=>s.wdh>0); if(!S.length) return null;
+  const kg=Math.max(...S.map(s=>+s.kg||0)), T=S.filter(s=>(+s.kg||0)===kg).map(s=>+s.wdh), g=kg>0?fkg(kg)+' kg':'';
+  if(T.length>=z.saetze&&T.every(w=>w>=z.bis)){
+    if(!kg) return {art:'hoch',kg:0,wdh:[z.bis],txt:`Alle Sätze mit ${z.bis} Wdh. geschafft – Zusatzgewicht oder schwerere Variante`};
+    const n=rk(kg+z.plus); return {art:'hoch',kg:n,wdh:[z.von],txt:`Alle Sätze mit ${z.bis} Wdh. geschafft → heute ${fkg(n)} kg, ab ${z.von} Wdh.`}; }
+  if(Math.min(...T)<z.von) return {art:'halten',kg,wdh:T,txt:(g?g+' halten':'Dranbleiben')+`, bis alle Sätze ${z.von} Wdh. haben`};
+  return {art:'wdh',kg,wdh:T.map(w=>Math.min(z.bis,w+1)),txt:(g?g+' halten, ':'')+(T.length<z.saetze&&T.every(w=>w>=z.bis)?`alle ${z.saetze} Sätze auf ${z.bis} Wdh. bringen`:`pro Satz +1 Wdh. (bis ${z.bis})`)}; }
+
+/* ---------- Aufwärmsätze: t.auf[u] = noch offene [{kg,wdh}], erledigte stehen mit auf:1 in t.saetze ---------- */
+const AUFPAUSE=60;
+const aufOffen=(t,u)=>(t.auf&&Array.isArray(t.auf[u])&&t.auf[u].length)?t.auf[u]:null;
+function aufPlan(kg){ if(!(kg>0)) return []; const st=+D.set.schritt||2.5, out=[];
+  (kg>=60?[[.5,8],[.7,5],[.85,2]]:kg>=30?[[.5,8],[.75,4]]:[[.6,8]]).forEach(([f,wdh])=>{ const k=rk(Math.round(kg*f/st)*st); if(k>0&&k<kg&&!out.some(x=>x.kg===k)) out.push({kg:k,wdh}); });
+  return out; }
+
+/* Vorschlag für den nächsten Satz: offener Aufwärmsatz → Steigerung laut Ziel → voriger Satz dieses Trainings → erster Satz vom letzten Mal */
+function vorschlag(t,u,auf){ if(auf){ const a=aufOffen(t,u); if(a) return {...a[0]}; }
+  const S=satzVon(t,u), st=steigerung(t,u);
+  if(st){ const v=S[S.length-1], w=st.wdh[Math.min(S.length,st.wdh.length-1)]; if(!v) return {kg:st.kg,wdh:w}; if(st.art==='wdh'&&(+v.kg||0)===st.kg) return {kg:v.kg,wdh:w}; } if(S.length){ const s=S[S.length-1]; return {kg:s.kg,wdh:s.wdh}; }
   const p=vorher(u,t.start,t.id); if(p){ const s=p.S[0]; return {kg:s.kg,wdh:s.wdh}; } return {kg:null,wdh:null}; }
 const satzTxt=s=>(s.kg>0?fkg(s.kg)+' × ':'')+(s.wdh??'–')+(s.kg>0?'':' Wdh.');
 const satzListe=S=>S.map(satzTxt).join(' · ');
 /* geschätztes Maximalgewicht (1RM) nach Epley; bei 1 Wiederholung das Gewicht selbst */
 const e1=s=>!(s.kg>0)||!(s.wdh>0)?0:s.wdh===1?+s.kg:+s.kg*(1+s.wdh/30);
-const vol=S=>S.reduce((a,s)=>a+(s.kg>0&&s.wdh>0?s.kg*s.wdh:0),0);
+const vol=S=>S.reduce((a,s)=>a+(!s.auf&&s.kg>0&&s.wdh>0?s.kg*s.wdh:0),0);
 /* Bestwerte: welche Sätze eines Trainings sind neu (schwerer als alles davor bzw. höheres 1RM)? Nur, wenn es die Übung vorher schon gab. */
 function prOf(t){ const out={}, base={};
-  trainings().forEach(o=>{ if(o.id===t.id||!(o.start<t.start)) return; o.saetze.forEach(s=>{ if(!(s.kg>0&&s.wdh>0)) return; const b=base[s.uebung]=base[s.uebung]||{kg:0,e1:0,n:0}; b.kg=Math.max(b.kg,+s.kg); b.e1=Math.max(b.e1,e1(s)); b.n++; }); });
-  t.saetze.forEach((s,i)=>{ if(!(s.kg>0&&s.wdh>0)) return; const b=base[s.uebung]=base[s.uebung]||{kg:0,e1:0,n:0};
+  trainings().forEach(o=>{ if(o.id===t.id||!(o.start<t.start)) return; o.saetze.forEach(s=>{ if(s.auf||!(s.kg>0&&s.wdh>0)) return; const b=base[s.uebung]=base[s.uebung]||{kg:0,e1:0,n:0}; b.kg=Math.max(b.kg,+s.kg); b.e1=Math.max(b.e1,e1(s)); b.n++; }); });
+  t.saetze.forEach((s,i)=>{ if(s.auf||!(s.kg>0&&s.wdh>0)) return; const b=base[s.uebung]=base[s.uebung]||{kg:0,e1:0,n:0};
     if(b.n){ if(+s.kg>b.kg+1e-9) out[i]='kg'; else if(e1(s)>b.e1+0.05) out[i]='e1'; }
     b.kg=Math.max(b.kg,+s.kg); b.e1=Math.max(b.e1,e1(s)); b.n++; });
   return out; }
@@ -325,39 +399,55 @@ function verlaufU(u){ return trainings().slice().reverse().map(t=>{ const S=satz
 const dauer=t=>(t.ende||Date.now())-t.start;
 const wocheN=()=>{ const ws=weekStart(today()); return trainings().filter(t=>t.datum>=ws&&(t.saetze.length||!t.ende)).length; };
 
+/* Als Nächstes: die Vorlage nach der zuletzt trainierten (Reihenfolge unter „Übungen“) */
+function naechste(){ const V=vorlagen(); if(!V.length) return null; const l=trainings().find(t=>t.ende&&t.saetze.length&&V.some(v=>v.id===t.vorlage));
+  return l?V[(V.findIndex(v=>v.id===l.vorlage)+1)%V.length]:V[0]; }
+/* Arbeitssätze je Muskel in einer Woche: Hauptmuskel 1, mitbeteiligt ½. ohne = trainierte Übungen ohne Zuordnung */
+function muskelWoche(ws){ const en=kAdd(ws,7), n={}, ohne=new Set(); trainings().forEach(t=>{ if(t.datum<ws||t.datum>=en) return;
+    t.saetze.forEach(s=>{ if(s.auf||!(s.wdh>0)) return; const u=D.uebungen[s.uebung]; if(!u) return; const m=muskVon(u); if(!m.haupt.length&&!m.neben.length){ if(!u.del) ohne.add(u.id); return; }
+      m.haupt.forEach(k=>n[k]=(n[k]||0)+1); m.neben.forEach(k=>n[k]=(n[k]||0)+.5); }); });
+  return {n,ohne:[...ohne]}; }
+function muskelnGeplant(){ const s=new Set(); vorlagen().forEach(v=>(v.uebungen||[]).forEach(id=>{ const u=UE(id); if(u) muskVon(u).haupt.forEach(m=>s.add(m)); })); return s; }
+
 /* ---------- Timer: Satz starten → Satzzeit → fertig → kg/Wdh → Pause läuft bis zum nächsten Satz ----------
-   lauf = {phase: null|'satz'|'eingabe'|'pause', seit: ms, uebung, satzSek?, pauseSeit?}
+   lauf = {phase: null|'satz'|'eingabe'|'pause', seit: ms, uebung, satzSek?, pauseSeit?, pz?, auf?}   pz = Pausenziel in s (Countdown, ohne = Uhr zählt hoch) · auf = Aufwärmsatz
    Die Pause zählt ab „fertig“ (das Eintragen gehört schon zur Pause) und wird beim nächsten Satz am vorigen Satz gespeichert. */
 function neuesTraining(vid){ const v=vid?D.vorlagen[vid]:null, now=Date.now();
-  const reihe=v&&!v.del?(v.uebungen||[]).filter(id=>UE(id)):[], namen={}; reihe.forEach(id=>namen[id]=uName(id));
-  const t=put('trainings',{id:uid('t'),datum:today(),start:now,ende:null,name:v&&!v.del?v.name:'Training',vorlage:v&&!v.del?v.id:null,notiz:'',uebNotiz:{},reihe,namen,saetze:[],lauf:{phase:null,seit:now,uebung:reihe[0]||null}});
+  const reihe=v&&!v.del?(v.uebungen||[]).filter(id=>UE(id)):[], namen={}, ziel={}; reihe.forEach(id=>{ namen[id]=uName(id); const z=zN(v.ziel&&v.ziel[id]); if(z) ziel[id]=z; });
+  const t=put('trainings',{id:uid('t'),datum:today(),start:now,ende:null,name:v&&!v.del?v.name:'Training',vorlage:v&&!v.del?v.id:null,notiz:'',uebNotiz:{},reihe,namen,ziel,auf:{},saetze:[],lauf:{phase:null,seit:now,uebung:reihe[0]||null}});
   save(); return t; }
 function letzterSatz(t){ return t.saetze.length?t.saetze[t.saetze.length-1]:null; }
+const pausenZiel=(t,u,auf)=>{ if(auf) return AUFPAUSE; const z=zielVon(t,u); return z&&z.pause||null; };
+/* Nach dem letzten geplanten Satz: nächste Übung mit offenen Sätzen (nur, wenn die Übung ein Ziel hat) */
+function weiter(t,u){ const z=zielVon(t,u); if(!z||satzVon(t,u).length<z.saetze) return u;
+  const i=t.reihe.indexOf(u), R=t.reihe.slice(i+1).concat(t.reihe.slice(0,i)); return R.find(x=>{ const y=zielVon(t,x); return satzVon(t,x).length<(y?y.saetze:1); })||u; }
 function satzStart(t,u){ const now=Date.now(), L=t.lauf||{};
   if(L.phase==='pause'){ const s=letzterSatz(t); if(s) s.pauseSek=Math.round((now-L.seit)/1000); }
-  t.lauf={phase:'satz',seit:now,uebung:u,pauseSeit:L.phase==='pause'?L.seit:null}; put('trainings',t); save(); }
+  t.lauf={phase:'satz',seit:now,uebung:u,pauseSeit:L.phase==='pause'?L.seit:null,pzAlt:L.phase==='pause'?L.pz:null,auf:aufOffen(t,u)?1:0}; put('trainings',t); save(); }
 function satzFertig(t){ const now=Date.now(), L=t.lauf; if(!L||L.phase!=='satz') return;
-  t.lauf={phase:'eingabe',seit:now,uebung:L.uebung,satzSek:Math.round((now-L.seit)/1000)}; put('trainings',t); save(); }
+  t.lauf={phase:'eingabe',seit:now,uebung:L.uebung,satzSek:Math.round((now-L.seit)/1000),auf:L.auf,pz:pausenZiel(t,L.uebung,L.auf)}; put('trainings',t); save(); }
 function satzAbbrechen(t){ const L=t.lauf; if(!L) return; const s=letzterSatz(t);
   if(L.pauseSeit&&s) s.pauseSek=null;
-  t.lauf=L.pauseSeit?{phase:'pause',seit:L.pauseSeit,uebung:L.uebung}:{phase:null,seit:Date.now(),uebung:L.uebung}; put('trainings',t); save(); }
+  t.lauf=L.pauseSeit?{phase:'pause',seit:L.pauseSeit,uebung:L.uebung,pz:L.pzAlt}:{phase:null,seit:Date.now(),uebung:L.uebung}; put('trainings',t); save(); }
 /* Satz speichern – mit Timer (aus „eingabe“) oder ohne (direkt eingetragen). Gibt den Index des Satzes zurück. */
-function satzSpeichern(t,u,kg,wdh,notiz){ const L=t.lauf||{}, now=Date.now(), mitTimer=L.phase==='eingabe'&&L.uebung===u;
+function satzSpeichern(t,u,kg,wdh,notiz,auf){ const L=t.lauf||{}, now=Date.now(), mitTimer=L.phase==='eingabe'&&L.uebung===u;
   if(!mitTimer&&L.phase==='pause'){ const s=letzterSatz(t); if(s&&s.pauseSek==null) s.pauseSek=null; }
-  const s={uebung:u,nr:satzVon(t,u).length+1,kg:kg==null?0:rk(kg),wdh:wdh==null?null:Math.round(wdh),satzSek:mitTimer?L.satzSek:null,pauseSek:null,t:now};
+  const s={uebung:u,nr:auf?0:satzVon(t,u).length+1,kg:kg==null?0:rk(kg),wdh:wdh==null?null:Math.round(wdh),satzSek:mitTimer?L.satzSek:null,pauseSek:null,t:now};
   if(notiz) s.notiz=notiz;
+  if(auf){ s.auf=1; const a=aufOffen(t,u); if(a) a.shift(); } else if(t.auf) delete t.auf[u];   // Arbeitssatz = Aufwärmen vorbei
   t.saetze.push(s); if(!t.reihe.includes(u)) t.reihe.push(u); t.namen[u]=uName(u,t);
-  if(!t.ende) t.lauf={phase:'pause',seit:mitTimer?L.seit:now,uebung:u};
+  if(!t.ende) t.lauf={phase:'pause',seit:mitTimer?L.seit:now,uebung:auf?u:weiter(t,u),pz:mitTimer?L.pz:pausenZiel(t,u,auf)};
   put('trainings',t); save(); return t.saetze.length-1; }
-function renum(t,u){ let n=0; t.saetze.forEach(s=>{ if(s.uebung===u) s.nr=++n; }); }
-function beenden(t){ const now=Date.now(); t.ende=now; t.lauf=null; if(!t.saetze.length){ rm('trainings',t.id); save(); return false; } put('trainings',t); save(); return true; }
+function renum(t,u){ let n=0; t.saetze.forEach(s=>{ if(s.uebung===u) s.nr=s.auf?0:++n; }); }
+function beenden(t){ const now=Date.now(); t.ende=now; t.lauf=null; t.auf={}; if(!t.saetze.length){ rm('trainings',t.id); save(); return false; } put('trainings',t); save(); return true; }
 
 /* ---------- Dashboard-Kachel (Vorschau-Vertrag v1) ---------- */
 function kachel(){ const T=trainings(), run=T.find(t=>!t.ende), last=T.find(t=>t.ende&&t.saetze.length), n=wocheN(), ziel=+D.set.wochenziel||0;
   const nx=kDate(kAdd(weekStart(today()),7)).getTime(), Z=[];
-  if(run) Z.push({t:'Läuft: '+run.name,sub:'seit '+fHM(run.start)+' · '+run.saetze.length+' Sätze'});
-  T.filter(t=>t.ende&&t.saetze.length).slice(0,run?2:3).forEach((t,i)=>Z.push({t:(i||run?'':'Zuletzt: ')+t.name,sub:fTag(t.datum)+' · '+fDauer(dauer(t))+' · '+t.saetze.length+' Sätze'}));
-  const L=run?[{l:'Weiter',hash:'#laeuft',titel:'Zum laufenden Training'}]:vorlagen().slice(0,4).map(v=>({l:v.name,hash:'#start='+v.id,titel:'Training „'+v.name+'“ starten'}));
+  if(run) Z.push({t:'Läuft: '+run.name,sub:'seit '+fHM(run.start)+' · '+sW(nSaetze(run))});
+  const V=vorlagen(), nv=run?null:naechste(), ni=nv?V.findIndex(v=>v.id===nv.id):0; if(nv&&last) Z.push({t:'Als Nächstes: '+nv.name,sub:(l=>l?'zuletzt '+fTag(l.datum):'noch nie')(T.find(t=>t.vorlage===nv.id&&t.saetze.length))});
+  T.filter(t=>t.ende&&t.saetze.length).slice(0,run?2:3).forEach((t,i)=>Z.push({t:(i||run?'':'Zuletzt: ')+t.name,sub:fTag(t.datum)+' · '+fDauer(dauer(t))+' · '+sW(nSaetze(t))}));
+  const L=run?[{l:'Weiter',hash:'#laeuft',titel:'Zum laufenden Training'}]:V.slice(ni).concat(V.slice(0,ni)).slice(0,4).map(v=>({l:v.name,hash:'#start='+v.id,titel:'Training „'+v.name+'“ starten'}));
   return {v:1,savedAt:Date.now(),bis:nx,zahl:{wert:n,einheit:n===1?'Training':'Trainings',label:'diese Woche'+(ziel?' · Ziel '+ziel:'')},
     ...(ziel?{ring:{wert:n,von:ziel,label:'Woche'}}:{}),zeilen:Z,links:L,leer:last?'Diese Woche noch kein Training':'Noch kein Training eingetragen'}; }
 function pushSum(){ if(!window.__PI_SYNC) return; try{ fetch('/api/sum_training',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(kachel())}).catch(()=>{}); }catch(e){} }
@@ -382,20 +472,30 @@ function render(){ const run=laufend();
 function vStart(el){ const run=laufend(); if(run){ tId=run.id; return vTraining(el,run); }
   const T=trainings(), ws=weekStart(today()), W=T.filter(t=>t.datum>=ws&&t.saetze.length), last=T.find(t=>t.ende&&t.saetze.length), ziel=+D.set.wochenziel||0;
   const offen=T.filter(t=>!t.ende);
+  const nv=naechste(), V=vorlagen(), VS=nv?[nv,...V.filter(v=>v.id!==nv.id)]:V;
   const zuletzt=vid=>{ const t=T.find(x=>x.vorlage===vid&&x.saetze.length); return t?'zuletzt '+fTag(t.datum):'noch nie'; };
   el.innerHTML=`<div class="head"><div class="tt">Neues Training<small>Vorlage antippen – oder leer starten und Übungen spontan hinzufügen</small></div></div>
     <div class="stack">
-    <div class="card"><div class="vgrid" style="margin-top:0">${vorlagen().map(v=>`<button class="vk" data-start="${esc(v.id)}"><b>${esc(v.name)}</b><span>${(v.uebungen||[]).filter(id=>UE(id)).map(id=>esc(uName(id))).join(' · ')||'noch ohne Übungen'}</span><em>Starten › <span style="color:var(--muted);font-weight:500">${zuletzt(v.id)}</span></em></button>`).join('')}
+    <div class="card"><div class="vgrid" style="margin-top:0">${VS.map(v=>`<button class="vk${v===nv?' next':''}" data-start="${esc(v.id)}">${v===nv?'<i class="nx">Als Nächstes</i>':''}<b>${esc(v.name)}</b><span>${(v.uebungen||[]).filter(id=>UE(id)).map(id=>esc(uName(id))).join(' · ')||'noch ohne Übungen'}</span><em>Starten › <span style="color:var(--muted);font-weight:500">${zuletzt(v.id)}</span></em></button>`).join('')}
       <button class="vk leer" data-start=""><b>Leeres Training</b><span>Übungen spontan hinzufügen</span><em>Starten ›</em></button></div></div>
     <div class="card"><h2>Diese Woche<span class="cap">ab ${fTag(ws)}</span></h2><div class="kpis" style="margin-top:12px">
       <div class="kpi"><b>${W.length}${ziel?` <small style="font-size:13px;color:var(--muted)">/ ${ziel}</small>`:''}</b><span>Trainings</span></div>
-      <div class="kpi"><b>${W.reduce((a,t)=>a+t.saetze.length,0)}</b><span>Sätze</span></div>
+      <div class="kpi"><b>${W.reduce((a,t)=>a+nSaetze(t),0)}</b><span>Sätze</span></div>
       <div class="kpi"><b>${fDauer(W.reduce((a,t)=>a+dauer(t),0))}</b><span>Zeit</span></div></div></div>
+    ${muskelKarte()}
     ${last?`<div class="card"><h2>Zuletzt<span class="cap">${fTag(last.datum)} · ${fDauer(dauer(last))}</span></h2><div class="lst" style="margin-top:10px">${trRow(last)}</div></div>`:''}
     </div>`; }
+/* Sätze pro Muskel: Balken mit Zielbereich, diese oder letzte Woche */
+function muskelKarte(){ const ws=kAdd(weekStart(today()),-7*mWo), {n,ohne}=muskelWoche(ws), gep=muskelnGeplant(), K=Object.keys(MUSKELN).filter(m=>n[m]||gep.has(m));
+  if(!K.length&&!ohne.length) return '';
+  return `<div class="card"><h2>Sätze pro Muskel<span class="chips">${['Diese Woche','Letzte Woche'].map((l,i)=>`<button class="chip${mWo===i?' on':''}" data-mwo="${i}" aria-pressed="${mWo===i}">${l}</button>`).join('')}</span></h2>
+    <div class="mus">${K.map(m=>{ const v=n[m]||0, [lo,hi]=mZiel(m), max=Math.max(hi,v,1)*1.08, c=v<lo?'':v>hi?' hi':' ok';
+      return `<div class="mr${c}"><span class="l">${MUSKELN[m]}</span><span class="b" aria-hidden="true"><u style="left:${lo/max*100}%;width:${(hi-lo)/max*100}%"></u><i style="width:${v/max*100}%"></i></span><span class="v"><b>${fmt(v,1)}</b> / ${lo}–${hi}</span></div>`; }).join('')}</div>
+    ${ohne.length?`<div class="chips" style="margin-top:12px;align-items:center"><span class="cap">Ohne Muskel, zählt nicht mit:</span>${ohne.map(id=>`<button class="chip" data-uedit="${esc(id)}">${esc(uName(id))}</button>`).join('')}</div>`:''}
+    <div class="mfuss"><span class="cap">Helles Feld = Zielbereich. Mitbeteiligte Muskeln zählen halb, Aufwärmsätze nicht.</span><button class="btn sm" data-mziel="1">Ziele ändern</button></div></div>`; }
 function trRow(t){ const U=t.reihe.filter(u=>satzVon(t,u).length), v=vol(t.saetze);
   return `<button class="li${t.ende?'':' run'}" data-open="${esc(t.id)}"><span class="n">${esc(t.name)}</span><span class="k">${fTag(t.datum)} · ${fHM(t.start)}</span>
-    <span class="s">${t.saetze.length} ${t.saetze.length===1?'Satz':'Sätze'} · ${U.length} ${U.length===1?'Übung':'Übungen'}${v?' · '+fmt(v)+' kg bewegt':''}${t.ende?' · '+fDauer(dauer(t)):''}${t.notiz?' · „'+esc(t.notiz.slice(0,60))+(t.notiz.length>60?'…':'')+'“':''}</span></button>`; }
+    <span class="s">${sW(nSaetze(t))} · ${U.length} ${U.length===1?'Übung':'Übungen'}${v?' · '+fmt(v)+' kg bewegt':''}${t.ende?' · '+fDauer(dauer(t)):''}${t.notiz?' · „'+esc(t.notiz.slice(0,60))+(t.notiz.length>60?'…':'')+'“':''}</span></button>`; }
 
 /* Trainingsbildschirm: Timer oben, darunter die Übungen mit „letztes Mal“ und den Sätzen */
 function vTraining(el,t){ t=t||trN(D.trainings[tId]); if(!t) return vStart(el); tId=t.id;
@@ -405,33 +505,42 @@ function vTraining(el,t){ t=t||trN(D.trainings[tId]); if(!t) return vStart(el); 
       <small>${fTag(t.datum)} · ${fHM(t.start)}${run?` · läuft <span data-dauer="${t.start}">${fDauer(dauer(t))}</span>`:` – ${fHM(t.ende)} · ${fDauer(dauer(t))}`}</small></div>
     ${run?'<button class="btn pri" data-tend="1">Beenden</button>':''}</div>`;
   const cards=t.reihe.map(u=>{ const S=satzVon(t,u), p=vorher(u,t.start,t.id), no=t.uebNotiz[u]||'', isCur=run&&u===cur;
-    const rows=t.saetze.map((s,i)=>s.uebung!==u?'':`<button class="sr2" data-sedit="${i}"><span class="n">${s.nr}</span><span class="w">${satzTxt(s)}${pr[i]?`<span class="pr" title="${pr[i]==='kg'?'Bestes Gewicht':'Bestes geschätztes 1RM'}">${pr[i]==='kg'?'Bestwert':'1RM ↑'}</span>`:''}${s.notiz?` <small>· ${esc(s.notiz)}</small>`:''}</span><span class="t">${s.satzSek!=null?fClock(s.satzSek):''}${s.pauseSek!=null?(s.satzSek!=null?' · ':'')+'P '+fClock(s.pauseSek):''}</span></button>`).join('');
+    const z=zielVon(t,u), sg=run&&!S.length?steigerung(t,u):null, off=run&&aufOffen(t,u);
+    const rows=t.saetze.map((s,i)=>s.uebung!==u?'':`<button class="sr2${s.auf?' auf':''}" data-sedit="${i}"><span class="n"${s.auf?' title="Aufwärmsatz"':''}>${s.auf?'A':s.nr}</span><span class="w">${satzTxt(s)}${pr[i]?`<span class="pr" title="${pr[i]==='kg'?'Bestes Gewicht':'Bestes geschätztes 1RM'}">${pr[i]==='kg'?'Bestwert':'1RM ↑'}</span>`:''}${s.notiz?` <small>· ${esc(s.notiz)}</small>`:''}</span><span class="t">${s.satzSek!=null?fClock(s.satzSek):''}${s.pauseSek!=null?(s.satzSek!=null?' · ':'')+'P '+fClock(s.pauseSek):''}</span></button>`).join('');
     return `<div class="card uk${isCur?' cur':''}" id="u-${esc(u)}"><div class="uh"><button class="us" data-cur="${esc(u)}"${run?'':' tabindex="-1"'}><b>${esc(uName(u,t))}</b>
-        <span class="lm">${p?`Letztes Mal <i>(${fTag(p.t.datum)})</i>: ${satzListe(p.S)}`:'Zum ersten Mal'}</span></button>
+        <span class="lm">${p?`Letztes Mal <i>(${fTag(p.t.datum)})</i>: ${satzListe(p.S)}`:'Zum ersten Mal'}</span>
+        ${z?`<span class="zl">Ziel ${zTxt(z)}${z.pause?' · Pause '+fClock(z.pause):''}${S.length?` · <b class="${S.length>=z.saetze?'ok':''}">${S.length} von ${z.saetze}</b>`:''}</span>`:''}${sg?`<span class="sg ${sg.art}">${esc(sg.txt)}</span>`:''}${off?`<span class="zl">Noch ${off.length} ${off.length===1?'Aufwärmsatz':'Aufwärmsätze'}: ${satzListe(off)}</span>`:''}</button>
       <button class="x" data-unote="${esc(u)}" aria-label="Notiz zu ${esc(uName(u,t))}" title="Notiz zur Übung">${ICO.note}</button>
-      ${S.length?'':`<button class="x" data-urm="${esc(u)}" aria-label="${esc(uName(u,t))} aus dem Training nehmen" title="Aus dem Training nehmen">×</button>`}</div>
+      ${alleVon(t,u).length?'':`<button class="x" data-urm="${esc(u)}" aria-label="${esc(uName(u,t))} aus dem Training nehmen" title="Aus dem Training nehmen">×</button>`}</div>
       ${noteOpen[u]||no?`<div class="unote"><input class="in" data-unotein="${esc(u)}" value="${esc(no)}" placeholder="z. B. Schulter zwickt" aria-label="Notiz zu ${esc(uName(u,t))}"></div>`:''}
       ${rows?`<div class="sl">${rows}</div>`:''}
-      <div class="uadd">${run&&u!==cur&&!(L.phase==='satz'||L.phase==='eingabe')?`<button class="btn sm" data-cur="${esc(u)}">Als Nächstes</button>`:''}<button class="btn sm" data-sadd="${esc(u)}">+ Satz eintragen</button></div></div>`; }).join('');
+      <div class="uadd">${run&&u!==cur&&!(L.phase==='satz'||L.phase==='eingabe')?`<button class="btn sm" data-cur="${esc(u)}">Als Nächstes</button>`:''}<button class="btn sm" data-sadd="${esc(u)}">+ Satz eintragen</button>${run?`${S.length||off?'':`<button class="btn sm" data-auf="${esc(u)}">Aufwärmen</button>`}<button class="btn sm" data-zedit="${esc(u)}">${z?'Ziel ändern':'Ziel festlegen'}</button>`:''}</div></div>`; }).join('');
   el.innerHTML=head+(run?timer(t,cur):'')+(cards||'<div class="card empty" style="margin-bottom:12px">Noch keine Übung. Füge unten die erste hinzu.</div>')
     +`<div class="tfoot"><button class="btn" data-uadd="1" style="align-self:flex-start">+ Übung hinzufügen</button>
       <div class="card stack"><label class="lbl">Wie war's? (Notiz zum Training)<textarea class="in" data-tnotiz="1" placeholder="z. B. müde, schlecht geschlafen – oder: lief richtig gut">${esc(t.notiz)}</textarea></label>
         <div style="display:flex;gap:8px;flex-wrap:wrap">${t.reihe.length?'<button class="btn" data-tvorl="1">Als Vorlage speichern</button>':''}<span style="flex:1"></span><button class="btn dng" data-tdel="1">Training löschen</button></div></div></div>`; }
+/* Pausenuhr: mit Ziel ein Countdown (danach „+0:12“), ohne Ziel zählt sie hoch */
+function cdTxt(seit,pz){ const r=pz-(Date.now()-seit)/1000; return r>0?fClock(Math.ceil(r)):'+'+fClock(-r); }
+const pUhr=(L,kl)=>L.pz?`<span class="clk${kl||''}" data-cd="${L.seit}|${L.pz}">${cdTxt(L.seit,L.pz)}</span>`:`<span class="clk${kl||''}" data-tick="${L.seit}">${fClock((Date.now()-L.seit)/1000)}</span>`;
+const pVorbei=L=>L.pz&&Date.now()-L.seit>=L.pz*1000;
 function timer(t,u){ const L=t.lauf||{}, ph=L.phase;
   if(!u) return `<div class="tim"><div class="tl"><span class="ph">Bereit</span><span class="un">Füge eine Übung hinzu, dann geht es los.</span></div><div class="acts"><button class="btn pri go" data-uadd="1">+ Übung hinzufügen</button></div></div>`;
-  const n=satzVon(t,u).length+1, nm=esc(uName(u,t));
-  if(ph==='satz') return `<div class="tim" aria-live="polite"><div class="tl"><div style="min-width:0"><div class="ph">Satz ${satzVon(t,u).length+1} läuft</div><div class="un">${nm}</div></div><span class="clk" data-tick="${L.seit}">${fClock((Date.now()-L.seit)/1000)}</span></div>
+  const n=satzVon(t,u).length+1, nm=esc(uName(u,t)), z=zielVon(t,u), ao=aufOffen(t,u), inS=ph==='satz'||ph==='eingabe', auf=inS?!!L.auf:!!ao, v=vorschlag(t,u,auf);
+  const ti=auf?'Aufwärmsatz':'Satz '+n+(z&&n<=z.saetze?' von '+z.saetze:''), plan=auf?satzTxt(v):z?(v.kg>0?fkg(v.kg)+' kg × ':'')+zBer(z)+(v.kg>0?'':' Wdh.'):'';
+  const pl=plan?`<div class="plan">${auf?'':'Ziel '}${plan}</div>`:'', skip=auf&&!inS?`<button class="btn" data-aufweg="${esc(u)}">Aufwärmen überspringen</button>`:'';
+  if(ph==='satz') return `<div class="tim" aria-live="polite"><div class="tl"><div style="min-width:0"><div class="ph">${ti} läuft</div><div class="un">${nm}</div>${pl}</div><span class="clk" data-tick="${L.seit}">${fClock((Date.now()-L.seit)/1000)}</span></div>
       <div class="acts"><button class="btn pri go" data-fertig="1">Fertig</button><button class="btn" data-abbr="1">Abbrechen</button></div></div>`;
-  if(ph==='eingabe'){ const v=vorschlag(t,u), p=vorher(u,t.start,t.id), ps=p&&p.S[n-1];
-    return `<div class="tim pause" aria-live="polite"><div class="tl"><div style="min-width:0"><div class="ph">Satz ${n} · fertig nach ${fClock(L.satzSek||0)}</div><div class="un">${nm}${ps?` <span class="cap">· letztes Mal ${satzTxt(ps)}</span>`:''}</div></div>
-        <div style="text-align:right;margin-left:auto"><div class="cap">Pause</div><span class="clk sm" data-tick="${L.seit}">${fClock((Date.now()-L.seit)/1000)}</span></div></div>
+  if(ph==='eingabe'){ const p=auf?null:vorher(u,t.start,t.id), ps=p&&p.S[n-1];
+    return `<div class="tim pause" aria-live="polite"><div class="tl"><div style="min-width:0"><div class="ph">${ti} · fertig nach ${fClock(L.satzSek||0)}</div><div class="un">${nm}${ps?` <span class="cap">· letztes Mal ${satzTxt(ps)}</span>`:''}</div></div>
+        <div style="text-align:right;margin-left:auto"><div class="cap">Pause</div>${pUhr(L,' sm')}</div></div>
       <div class="ent">${stepper('eKg','kg',v.kg,'Gewicht (kg)')}${stepper('eWdh','wdh',v.wdh,'Wiederholungen')}</div>
       <input class="in" id="eNotiz" placeholder="Notiz zum Satz (optional)" aria-label="Notiz zum Satz">
       <div class="acts"><button class="btn pri go" data-ssave="1">Speichern</button><button class="btn" data-sverw="1">Verwerfen</button></div></div>`; }
-  if(ph==='pause') return `<div class="tim pause" aria-live="polite"><div class="tl"><div style="min-width:0"><div class="ph">Pause</div><div class="un">Als Nächstes: Satz ${n} · ${nm}</div></div><span class="clk" data-tick="${L.seit}">${fClock((Date.now()-L.seit)/1000)}</span></div>
-      <div class="acts"><button class="btn pri go" data-go="${esc(u)}">Satz ${n} starten</button></div></div>`;
-  return `<div class="tim"><div class="tl"><div style="min-width:0"><div class="ph">Bereit</div><div class="un">Als Erstes: ${nm}</div></div></div>
-      <div class="acts"><button class="btn pri go" data-go="${esc(u)}">Satz ${n} starten</button></div></div>`; }
+  if(ph==='pause') return `<div class="tim pause${pVorbei(L)?' um':''}"><div class="tl"><div style="min-width:0"><div class="ph" data-phtxt="1">${pVorbei(L)?'Pause vorbei':'Pause'}</div><div class="un">${nm}</div>${pl}</div>${pUhr(L)}</div>
+      ${L.pz?`<div class="prow"><button class="btn" data-pz="-15" aria-label="Pause 15 Sekunden kürzer">−15 s</button><div class="pbar" aria-hidden="true"><i data-cdbar="${L.seit}|${L.pz}" style="width:${Math.min(100,(Date.now()-L.seit)/L.pz/10)}%"></i></div><button class="btn" data-pz="15" aria-label="Pause 15 Sekunden länger">+15 s</button></div>`:''}
+      <div class="acts"><button class="btn pri go" data-go="${esc(u)}">${ti} starten</button>${skip}</div></div>`;
+  return `<div class="tim"><div class="tl"><div style="min-width:0"><div class="ph">Bereit</div><div class="un">Als Erstes: ${nm}</div>${pl}</div></div>
+      <div class="acts"><button class="btn pri go" data-go="${esc(u)}">${ti} starten</button>${skip}</div></div>`; }
 function stepper(id,k,v,label){ return `<div><div class="stepl">${label}</div><div class="step"><button type="button" data-step="${id}|-" aria-label="${label} weniger">−</button>
   <input class="in" id="${id}" inputmode="${k==='kg'?'decimal':'numeric'}" value="${v==null?'':String(v).replace('.',',')}" placeholder="${k==='kg'?'0':'–'}" aria-label="${label}"><button type="button" data-step="${id}|+" aria-label="${label} mehr">+</button></div></div>`; }
 
@@ -473,8 +582,10 @@ function vUeb(el){ const V=vorlagen(), U=uebungen();
   const byG={}; U.forEach(u=>{ const g=GRUPPEN.includes(u.gruppe)?u.gruppe:'Sonstiges'; (byG[g]=byG[g]||[]).push(u); });
   el.innerHTML=`<div class="stack">
     <div class="card"><h2>Vorlagen<button class="btn sm" data-vedit="">+ Vorlage</button></h2>
-      ${V.length?`<div class="lst" style="margin-top:10px">${V.map(v=>`<div class="orow"><span class="n">${esc(v.name)}<br><span class="cap" style="font-weight:400">${(v.uebungen||[]).filter(id=>UE(id)).length} Übungen: ${(v.uebungen||[]).filter(id=>UE(id)).map(id=>esc(uName(id))).join(', ')||'–'}</span></span>
-        <button class="btn sm" data-vedit="${esc(v.id)}">Bearbeiten</button><button class="btn sm pri" data-start="${esc(v.id)}">Starten</button></div>`).join('')}</div>`:'<div class="empty">Noch keine Vorlage.</div>'}</div>
+      ${V.length?`<div class="lst" style="margin-top:10px">${V.map((v,i)=>`<div class="orow vrow"><span class="n">${esc(v.name)}<br><span class="cap" style="font-weight:400">${(v.uebungen||[]).filter(id=>UE(id)).length} Übungen: ${(v.uebungen||[]).filter(id=>UE(id)).map(id=>esc(uName(id))).join(', ')||'–'}</span></span>
+        ${V.length>1?`<button class="x" data-vord="${i}|-1" ${i?'':'disabled'} aria-label="${esc(v.name)} nach oben">${ICO.up}</button><button class="x" data-vord="${i}|1" ${i<V.length-1?'':'disabled'} aria-label="${esc(v.name)} nach unten">${ICO.down}</button>`:''}
+        <button class="btn sm" data-vedit="${esc(v.id)}">Bearbeiten</button><button class="btn sm pri" data-start="${esc(v.id)}">Starten</button></div>`).join('')}</div>`:'<div class="empty">Noch keine Vorlage.</div>'}
+      ${V.length>1?'<p class="cap" style="margin-top:8px">Die Reihenfolge bestimmt, was nach einem Training „Als Nächstes“ dran ist.</p>':''}</div>
     <div class="card"><h2>Übungen<button class="btn sm" data-uedit="">+ Übung</button></h2>
       ${GRUPPEN.filter(g=>byG[g]).map(g=>`<div class="grp">${g}</div><div class="lst">${byG[g].map(u=>{ const V2=verlaufU(u.id); return `<button class="li" data-uedit="${esc(u.id)}"><span class="n">${esc(u.name)}</span><span class="k">${V2.length?V2.length+'×':''}</span></button>`; }).join('')}</div>`).join('')||'<div class="empty">Noch keine Übungen.</div>'}</div>
     <div class="card stack"><h2>Einstellungen</h2>
@@ -483,6 +594,14 @@ function vUeb(el){ const V=vorlagen(), U=uebungen();
   </div>`; }
 
 /* ---------- Blätter (Dialoge) ---------- */
+/* Felder für ein Ziel; pre unterscheidet mehrere auf einem Blatt, Werte landen über data-zf in sheetZiel() */
+const PAUSEN=[0,45,60,75,90,120,150,180,240,300], PLUS=[0.5,1,1.25,2,2.5,5,10];
+function zForm(z){ const op=(L,v,f)=>(L.includes(v)?L:[...L,v].sort((a,b)=>a-b)).map(x=>`<option value="${x}"${x===v?' selected':''}>${f(x)}</option>`).join('');
+  return `<div class="zform"><label class="lbl">Sätze<input class="in" data-zf="saetze" inputmode="numeric" value="${esc(z.saetze)}"></label><label class="lbl">Wdh. von<input class="in" data-zf="von" inputmode="numeric" value="${esc(z.von)}"></label><label class="lbl">Wdh. bis<input class="in" data-zf="bis" inputmode="numeric" value="${esc(z.bis)}"></label>
+    <label class="lbl w3">Pause<select class="in" data-zf="pause">${op(PAUSEN,+z.pause||0,x=>x?fClock(x)+' min':'ohne Ziel')}</select></label><label class="lbl w3">Mehr Gewicht um<select class="in" data-zf="plus">${op(PLUS,+z.plus||2.5,x=>fmt(x,2)+' kg')}</select></label></div>`; }
+const sheetZiel=()=>!sheet?null:sheet.m==='ziel'?sheet.z:sheet.m==='vedit'&&sheet.zo?sheet.v.ziel[sheet.zo]:null;
+const aufVor=kg=>{ const P=aufPlan(kg); return P.length?`<div class="lst">${P.map((x,i)=>`<div class="orow"><span class="n">Aufwärmsatz ${i+1}</span><span class="mono">${fkg(x.kg)} kg × ${x.wdh}</span></div>`).join('')}</div>`:'<div class="note">Gewicht eintragen, mit dem du trainieren willst.</div>'; };
+const muskChips=m=>Object.keys(MUSKELN).map(k=>{ const h=m.haupt.includes(k), n=m.neben.includes(k); return `<button type="button" class="chip${h?' on':n?' halb':''}" data-musk="${k}" aria-label="${MUSKELN[k]}: ${h?'Hauptmuskel':n?'mitbeteiligt':'nicht beteiligt'}">${MUSKELN[k]}${n?' ½':''}</button>`; }).join('');
 function uaddRes(s){ const t=D.trainings[s.t], q=norm(s.q||'').trim(), have=new Set(t?t.reihe:[]);
   const L=uebungen().filter(u=>!have.has(u.id)&&(!q||norm(u.name).includes(q))), exact=uebungen().some(u=>norm(u.name)===q);
   return (q&&!exact?`<div class="form"><label class="lbl">Muskelgruppe<select class="in" id="ugr">${GRUPPEN.map(g=>`<option${g==='Sonstiges'?' selected':''}>${g}</option>`).join('')}</select></label><span style="align-self:end;min-width:0"><button class="btn pri" data-unew="1" style="width:100%;white-space:normal">„${esc(s.q.trim())}“ anlegen</button></span></div>`:'')
@@ -495,24 +614,41 @@ function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return; const X='<button
       <div class="srch">${ICO.srch}<input class="in" id="uq" type="search" placeholder="Suchen oder neue Übung eintippen" value="${esc(s.q||'')}" autocomplete="off" aria-label="Übung suchen"></div>
       <div id="ures" class="stack" style="gap:12px">${uaddRes(s)}</div></div>`;
     return; }
-  if(s.m==='satz'){ const t=D.trainings[s.t], ed=s.i!=null, x=ed?t.saetze[s.i]:null, u=ed?x.uebung:s.u, v=ed?{kg:x.kg,wdh:x.wdh}:vorschlag(t,u);
-    d.innerHTML=`<div class="dh"><h3 id="dlgT">${esc(uName(u,t))} · Satz ${ed?x.nr:satzVon(t,u).length+1}</h3>${X}</div><div class="db">
+  if(s.m==='satz'){ const t=D.trainings[s.t], ed=s.i!=null, x=ed?t.saetze[s.i]:null, u=ed?x.uebung:s.u, v=ed?{kg:x.kg,wdh:x.wdh}:vorschlag(t,u), wu=ed&&x.auf;
+    d.innerHTML=`<div class="dh"><h3 id="dlgT">${esc(uName(u,t))} · ${wu?'Aufwärmsatz':'Satz '+(ed?x.nr:satzVon(t,u).length+1)}</h3>${X}</div><div class="db">
       <div class="form">${stepper('sKg','kg',v.kg,'Gewicht (kg)')}${stepper('sWdh','wdh',v.wdh,'Wiederholungen')}</div>
       <label class="lbl">Notiz (optional)<input class="in" id="sNotiz" value="${esc(ed&&x.notiz||'')}" placeholder="z. B. sauber, letzte Wdh. mit Hilfe"></label>
+      <label class="ck"><input type="checkbox" id="sAuf"${wu?' checked':''}>Aufwärmsatz (zählt nicht bei Volumen, Bestwerten und Sätzen)</label>
       ${ed&&(x.satzSek!=null||x.pauseSek!=null)?`<p class="cap">${x.satzSek!=null?'Satzzeit '+fClock(x.satzSek):''}${x.pauseSek!=null?(x.satzSek!=null?' · ':'')+'Pause danach '+fClock(x.pauseSek):''}</p>`:''}
       ${ed?'':'<p class="cap">Ohne Timer: Satz- und Pausenzeit bleiben leer.</p>'}</div>
       <div class="df">${ed?'<button class="btn dng" data-sdel="1">Löschen</button>':''}<span style="flex:1"></span><button class="btn pri" data-sok="1">Speichern</button></div>`; return; }
+  if(s.m==='ziel'){ const t=D.trainings[s.t], v=t.vorlage&&D.vorlagen[t.vorlage], inV=v&&!v.del&&(v.uebungen||[]).includes(s.u);
+    d.innerHTML=`<div class="dh"><h3 id="dlgT">Ziel · ${esc(uName(s.u,t))}</h3>${X}</div><div class="db">${zForm(s.z)}
+      <p class="cap">Schaffst du in allen Sätzen die obere Wiederholungszahl, schlägt die App beim nächsten Mal mehr Gewicht vor.${inV?` Gilt auch für die Vorlage „${esc(v.name)}“.`:' Gilt nur für dieses Training.'}</p></div>
+      <div class="df">${zielVon(t,s.u)?'<button class="btn dng" data-zweg="1">Ziel entfernen</button>':''}<span style="flex:1"></span><button class="btn pri" data-zsave="1">Speichern</button></div>`; return; }
+  if(s.m==='auf'){ const t=D.trainings[s.t];
+    d.innerHTML=`<div class="dh"><h3 id="dlgT">Aufwärmen · ${esc(uName(s.u,t))}</h3>${X}</div><div class="db">${stepper('aKg','kg',s.kg,'Arbeitsgewicht (kg)')}<div id="aufV">${aufVor(s.kg)}</div>
+      <p class="cap">Gerundet auf deinen ±-Schritt (${fmt(D.set.schritt,2)} kg). Danach je ${fClock(AUFPAUSE)} min Pause.</p></div>
+      <div class="df"><span style="flex:1"></span><button class="btn pri" data-aufok="1">Übernehmen</button></div>`; return; }
+  if(s.m==='mziel'){
+    d.innerHTML=`<div class="dh"><h3 id="dlgT">Sätze pro Muskel und Woche</h3>${X}</div><div class="db"><p class="cap">Die Vorgaben sind Faustwerte. Trag ein, was zu deinem Plan passt.</p>
+      ${Object.keys(MUSKELN).map(m=>{ const [lo,hi]=mZiel(m); return `<div class="mz"><span>${MUSKELN[m]}</span><input class="in" id="mz-${m}-0" inputmode="numeric" value="${lo}" aria-label="${MUSKELN[m]} von"><span class="cap">bis</span><input class="in" id="mz-${m}-1" inputmode="numeric" value="${hi}" aria-label="${MUSKELN[m]} bis"></div>`; }).join('')}</div>
+      <div class="df"><button class="btn" data-mzstd="1">Vorgaben</button><span style="flex:1"></span><button class="btn pri" data-mzsave="1">Speichern</button></div>`; return; }
   if(s.m==='uedit'){ const u=s.id?D.uebungen[s.id]:null;
     d.innerHTML=`<div class="dh"><h3 id="dlgT">${u?'Übung bearbeiten':'Neue Übung'}</h3>${X}</div><div class="db"><div class="form">
       <label class="lbl w2">Name<input class="in" id="un" value="${esc(u?u.name:'')}" placeholder="z. B. Bankdrücken"></label>
       <label class="lbl w2">Muskelgruppe<select class="in" id="ug">${GRUPPEN.map(g=>`<option${(u?u.gruppe:'Sonstiges')===g?' selected':''}>${g}</option>`).join('')}</select></label></div>
+      <div class="lbl">Muskeln (für „Sätze pro Muskel“)<div class="chips" id="umusk">${muskChips(s.musk||muskVon(u,u?u.gruppe:'Sonstiges'))}</div></div>
+      <p class="cap">1× tippen = Hauptmuskel, 2× = mitbeteiligt (zählt halb), 3× = aus.</p>
       ${u?`<p class="cap">${verlaufU(u.id).length} Trainings mit dieser Übung. Löschen entfernt sie aus der Auswahl und aus Vorlagen; der Verlauf bleibt.</p>`:''}</div>
       <div class="df">${u?'<button class="btn dng" data-udel="1">Löschen</button>':''}<span style="flex:1"></span><button class="btn pri" data-usave="1">Speichern</button></div>`; return; }
   if(s.m==='vedit'){ const v=s.v;
     d.innerHTML=`<div class="dh"><h3 id="dlgT">${v.id&&D.vorlagen[v.id]?'Vorlage bearbeiten':'Neue Vorlage'}</h3>${X}</div><div class="db">
       <label class="lbl">Name<input class="in" id="vn" value="${esc(v.name)}" placeholder="z. B. Push"></label>
-      <div class="lst">${v.uebungen.map((id,i)=>`<div class="orow"><span class="n">${esc(uName(id))}</span><button class="x" data-vmv="${i}|-1" ${i?'':'disabled'} aria-label="Nach oben">${ICO.up}</button><button class="x" data-vmv="${i}|1" ${i<v.uebungen.length-1?'':'disabled'} aria-label="Nach unten">${ICO.down}</button><button class="x" data-vrm="${i}" aria-label="${esc(uName(id))} entfernen">×</button></div>`).join('')||'<div class="empty" style="padding:12px">Noch keine Übungen.</div>'}</div>
-      <div style="display:flex;gap:8px"><select class="in" id="vadd" aria-label="Übung wählen"><option value="">Übung hinzufügen …</option>${uebungen().filter(u=>!v.uebungen.includes(u.id)).map(u=>`<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select></div></div>
+      <div class="lst">${v.uebungen.map((id,i)=>`<div class="orow vrow"><span class="n">${esc(uName(id))}</span><button class="btn sm${s.zo===id?' an':''}" data-vz="${esc(id)}" aria-expanded="${s.zo===id}">${v.ziel[id]?zTxt(zN(v.ziel[id])):'Ziel'}</button><button class="x" data-vmv="${i}|-1" ${i?'':'disabled'} aria-label="Nach oben">${ICO.up}</button><button class="x" data-vmv="${i}|1" ${i<v.uebungen.length-1?'':'disabled'} aria-label="Nach unten">${ICO.down}</button><button class="x" data-vrm="${i}" aria-label="${esc(uName(id))} entfernen">×</button></div>${s.zo===id&&v.ziel[id]?`<div class="zbox">${zForm(v.ziel[id])}<button class="btn sm" data-vzweg="${esc(id)}">Ziel entfernen</button></div>`:''}`).join('')||'<div class="empty" style="padding:12px">Noch keine Übungen.</div>'}</div>
+      <div style="display:flex;gap:8px"><select class="in" id="vadd" aria-label="Übung wählen"><option value="">Übung hinzufügen …</option>${uebungen().filter(u=>!v.uebungen.includes(u.id)).map(u=>`<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select></div>
+      ${v.uebungen.some(id=>!v.ziel[id])?`<button class="btn" data-vzalle="1" style="align-self:flex-start">Alle ohne Ziel auf 3 × 8–12 setzen</button>`:''}
+      <p class="cap">Ziel antippen für Sätze, Wiederholungen, Pause und Gewichtssprung. Ohne Ziel läuft die Übung wie bisher.</p></div>
       <div class="df">${v.id&&D.vorlagen[v.id]?'<button class="btn dng" data-vdel="1">Löschen</button>':''}<span style="flex:1"></span><button class="btn pri" data-vsave="1">Speichern</button></div>`; return; }
   if(s.m==='tedit'){ const t=D.trainings[s.t];
     d.innerHTML=`<div class="dh"><h3 id="dlgT">Training</h3>${X}</div><div class="db"><div class="form">
@@ -534,6 +670,9 @@ function toast(m,ms,gold){ const t=$('toast'); t.textContent=m; t.classList.togg
 /* Uhren: nur Text austauschen, nicht neu zeichnen (Eingaben und Fokus bleiben) */
 function tick(){ const now=Date.now();
   document.querySelectorAll('[data-tick]').forEach(e=>{ const v=fClock((now-+e.dataset.tick)/1000); if(e.textContent!==v) e.textContent=v; });
+  document.querySelectorAll('[data-cd]').forEach(e=>{ const [s,p]=e.dataset.cd.split('|').map(Number), v=cdTxt(s,p); if(e.textContent!==v) e.textContent=v;
+    const um=now-s>=p*1000, c=e.closest('.tim'); if(c&&!c.classList.contains('um')&&um){ c.classList.add('um'); const h=c.querySelector('[data-phtxt]'); if(h) h.textContent='Pause vorbei'; } });
+  document.querySelectorAll('[data-cdbar]').forEach(e=>{ const [s,p]=e.dataset.cdbar.split('|').map(Number); e.style.width=Math.min(100,(now-s)/p/10)+'%'; });
   document.querySelectorAll('[data-dauer]').forEach(e=>{ const v=fDauer(now-+e.dataset.dauer); if(e.textContent!==v) e.textContent=v; }); }
 setInterval(tick,500);
 const curT=()=>tId&&D.trainings[tId]&&!D.trainings[tId].del?trN(D.trainings[tId]):null;
@@ -551,12 +690,12 @@ function holeSatz(pre){ const kg=wert(pre+'Kg'), wdh=wert(pre+'Wdh'), n=$(pre+'N
   if(kg!=null&&kg<0){ toast('Gewicht kann nicht negativ sein'); return null; }
   return {kg,wdh,notiz:n?n.value.trim():''}; }
 function zeigeUebung(u){ requestAnimationFrame(()=>{ const e=document.getElementById('u-'+u); if(e) e.scrollIntoView({block:'nearest',behavior:'smooth'}); }); }
-function nimmUebung(t,u){ if(!t.reihe.includes(u)) t.reihe.push(u); t.namen[u]=uName(u);
+function nimmUebung(t,u){ if(!t.reihe.includes(u)) t.reihe.push(u); t.namen[u]=uName(u); if(!t.ziel[u]){ const z=zielSuche(u); if(z) t.ziel[u]=z; }
   if(!t.ende&&t.lauf&&(!t.lauf.uebung||!t.reihe.includes(t.lauf.uebung))) t.lauf.uebung=u;
   put('trainings',t); save(); closeSheet(); render(); zeigeUebung(u); }
-function uSpeichern(name,gruppe,id){ name=name.trim(); if(!name){ toast('Bitte einen Namen eingeben'); return null; }
+function uSpeichern(name,gruppe,id,musk){ name=name.trim(); if(!name){ toast('Bitte einen Namen eingeben'); return null; }
   const dup=uebungen().find(u=>norm(u.name)===norm(name)&&u.id!==id); if(dup){ toast('„'+dup.name+'“ gibt es schon'); return null; }
-  const o=id&&D.uebungen[id]?D.uebungen[id]:{id:uid('u')}; return put('uebungen',{...o,name,gruppe:GRUPPEN.includes(gruppe)?gruppe:'Sonstiges',del:undefined}); }
+  const o=id&&D.uebungen[id]?D.uebungen[id]:{id:uid('u')}; return put('uebungen',{...o,name,gruppe:GRUPPEN.includes(gruppe)?gruppe:'Sonstiges',...(musk?{haupt:musk.haupt,neben:musk.neben}:{}),del:undefined}); }
 
 /* ---------- Klicks ---------- */
 document.addEventListener('click',e=>{
@@ -572,7 +711,13 @@ document.addEventListener('click',e=>{
   if(ds.schritt!=null){ setS(s=>s.schritt=+ds.schritt); render(); return; }
   if(ds.step){ const [id,dir]=ds.step.split('|'), inp=$(id); if(!inp) return; const kg=/Kg$/.test(id), st=kg?(+D.set.schritt||2.5):1;
     let v=num(inp.value); if(v==null) v=0; v=dir==='+'?v+st:v-st; v=Math.max(0,kg?Math.round(v/st)*st:Math.round(v)); v=rk(v);
-    inp.value=String(v).replace('.',','); return; }
+    inp.value=String(v).replace('.',','); if(id==='aKg') $('aufV').innerHTML=aufVor(v); return; }
+  if(ds.mwo!=null){ mWo=+ds.mwo; render(); return; }
+  if(ds.mziel){ openSheet({m:'mziel'}); return; }
+  if(ds.mzstd){ setS(s=>s.mz=null); closeSheet(); render(); toast('Vorgaben wiederhergestellt'); return; }
+  if(ds.mzsave){ const mz={}; for(const m of Object.keys(MUSKELN)){ let a=wert('mz-'+m+'-0'), z=wert('mz-'+m+'-1'); if(a==null||z==null||a<0||z<0){ toast('Bitte für '+MUSKELN[m]+' beide Zahlen eintragen'); return; } a=Math.round(a); z=Math.round(z); mz[m]=a<=z?[a,z]:[z,a]; }
+    setS(s=>s.mz=mz); closeSheet(); render(); return; }
+  if(ds.vord){ const [i,d]=ds.vord.split('|').map(Number), V=vorlagen(), j=i+d; if(j<0||j>=V.length) return; [V[i],V[j]]=[V[j],V[i]]; V.forEach((v,k)=>{ if(v.ord!==k) put('vorlagen',{...v,ord:k}); }); save(); render(); return; }
   if(b.id==='dataBtn'){ openSheet({m:'data'}); return; }
   if(ds.exp){ exportJSON(); return; }
   if(ds.imp){ $('impFile').click(); return; }
@@ -580,16 +725,27 @@ document.addEventListener('click',e=>{
   if(t&&ds.go){ satzStart(t,ds.go); render(); return; }
   if(t&&ds.fertig){ satzFertig(t); render(); const k=$('eWdh'); if(k&&!matchMedia('(pointer:coarse)').matches) k.focus(); return; }
   if(t&&ds.abbr){ satzAbbrechen(t); render(); return; }
+  if(t&&ds.pz){ const L=t.lauf; if(!L||L.phase!=='pause'||!L.pz) return; L.pz=Math.max(15,L.pz+(+ds.pz)); put('trainings',t); save(); render(); return; }
+  if(t&&ds.auf){ const v=vorschlag(t,ds.auf); openSheet({m:'auf',t:t.id,u:ds.auf,kg:v.kg>0?v.kg:null}); return; }
+  if(t&&ds.aufok&&sheet&&sheet.m==='auf'){ const P=aufPlan(wert('aKg')), u=sheet.u; if(!P.length){ toast('Bitte ein Arbeitsgewicht eintragen'); return; }
+    t.auf[u]=P; if(t.lauf&&t.lauf.phase!=='satz'&&t.lauf.phase!=='eingabe') t.lauf.uebung=u; put('trainings',t); save(); closeSheet(); render(); return; }
+  if(t&&ds.aufweg){ delete t.auf[ds.aufweg]; put('trainings',t); save(); render(); return; }
+  if(t&&ds.zedit){ openSheet({m:'ziel',t:t.id,u:ds.zedit,z:zielVon(t,ds.zedit)||ZSTD()}); return; }
+  if(t&&(ds.zsave||ds.zweg)&&sheet&&sheet.m==='ziel'){ const u=sheet.u, z=ds.zweg?null:zN(sheet.z), v=t.vorlage&&D.vorlagen[t.vorlage];
+    const setz=o=>{ const x={...(o||{})}; if(z) x[u]={...z}; else delete x[u]; return x; };
+    t.ziel=setz(t.ziel); if(v&&!v.del&&(v.uebungen||[]).includes(u)) put('vorlagen',{...v,ziel:setz(v.ziel)});
+    if(t.lauf&&t.lauf.phase==='pause'&&letzterSatz(t)&&letzterSatz(t).uebung===u&&!letzterSatz(t).auf) t.lauf.pz=pausenZiel(t,u);
+    put('trainings',t); save(); closeSheet(); render(); toast(z?'Ziel gespeichert: '+zTxt(z):'Ziel entfernt'); return; }
   if(t&&ds.ssave){ const L=t.lauf; if(!L||L.phase!=='eingabe') return; const x=holeSatz('e'); if(!x) return;
-    const i=satzSpeichern(t,L.uebung,x.kg,x.wdh,x.notiz); render(); prToast(t,i); return; }
-  if(t&&ds.sverw){ const L=t.lauf; if(!L) return; t.lauf={phase:letzterSatz(t)?'pause':null,seit:L.seit,uebung:L.uebung}; put('trainings',t); save(); render(); return; }
+    const i=satzSpeichern(t,L.uebung,x.kg,x.wdh,x.notiz,!!L.auf); render(); prToast(t,i); return; }
+  if(t&&ds.sverw){ const L=t.lauf; if(!L) return; t.lauf={phase:letzterSatz(t)?'pause':null,seit:L.seit,uebung:L.uebung,pz:L.pz}; put('trainings',t); save(); render(); return; }
   if(t&&ds.cur){ if(t.ende||!t.lauf||t.lauf.phase==='satz'||t.lauf.phase==='eingabe') return; t.lauf.uebung=ds.cur; put('trainings',t); save(); render(); return; }
   if(t&&ds.tend){ const L=t.lauf||{}; if(L.phase==='satz'||L.phase==='eingabe'){ if(!armed(b,L.phase==='satz'?'Satz läuft – trotzdem?':'Satz nicht gespeichert – trotzdem?')) return; }
-    const n=t.saetze.length, ok=beenden(t); if(!ok){ tId=null; show('start'); toast('Leeres Training verworfen'); return; }
+    const n=nSaetze(t), ok=beenden(t); if(!ok){ tId=null; show('start'); toast('Leeres Training verworfen'); return; }
     render(); scrollTo(0,0); toast('Training beendet · '+n+' '+(n===1?'Satz':'Sätze')+' · '+fDauer(dauer(t))); return; }
   if(t&&ds.tdel){ if(!armed(b,'Wirklich löschen?')) return; rm('trainings',t.id); save(); tId=null; show('verlauf'); toast('Training gelöscht'); return; }
   if(t&&ds.unote){ const u=ds.unote; noteOpen[u]=!noteOpen[u]||!!t.uebNotiz[u]; render(); const i=document.querySelector(`[data-unotein="${CSS.escape(u)}"]`); if(i) i.focus(); return; }
-  if(t&&ds.urm){ const u=ds.urm; if(satzVon(t,u).length) return; t.reihe=t.reihe.filter(x=>x!==u); delete t.uebNotiz[u];
+  if(t&&ds.urm){ const u=ds.urm; if(alleVon(t,u).length) return; t.reihe=t.reihe.filter(x=>x!==u); delete t.uebNotiz[u]; delete t.ziel[u]; delete t.auf[u];
     if(t.lauf&&t.lauf.uebung===u) t.lauf.uebung=t.reihe[0]||null; put('trainings',t); save(); render(); return; }
   if(t&&ds.uadd){ openSheet({m:'uadd',t:t.id,q:''}); const q=$('uq'); if(q&&!matchMedia('(pointer:coarse)').matches) q.focus(); return; }
   if(t&&ds.upick){ nimmUebung(t,ds.upick); return; }
@@ -598,9 +754,10 @@ document.addEventListener('click',e=>{
   if(t&&ds.sedit!=null){ openSheet({m:'satz',t:t.id,i:+ds.sedit}); return; }
   if(t&&ds.sok&&sheet&&sheet.m==='satz'){ const x=holeSatz('s'); if(!x) return;
     if(sheet.i!=null){ const s=t.saetze[sheet.i]; if(!s) return closeSheet(); s.kg=x.kg==null?0:rk(x.kg); s.wdh=Math.round(x.wdh); if(x.notiz) s.notiz=x.notiz; else delete s.notiz;
+      if($('sAuf').checked) s.auf=1; else delete s.auf; renum(t,s.uebung);
       put('trainings',t); save(); closeSheet(); render(); return; }
     const L=t.lauf, keep=L&&(L.phase==='satz'||L.phase==='eingabe')?{...L}:null;
-    const i=satzSpeichern(t,sheet.u,x.kg,x.wdh,x.notiz); if(keep){ t.lauf=keep; put('trainings',t); save(); }
+    const i=satzSpeichern(t,sheet.u,x.kg,x.wdh,x.notiz,$('sAuf').checked); if(keep){ t.lauf=keep; put('trainings',t); save(); }
     closeSheet(); render(); prToast(t,i); return; }
   if(t&&ds.sdel&&sheet&&sheet.m==='satz'&&sheet.i!=null){ if(!armed(b,'Wirklich löschen?')) return; const s=t.saetze[sheet.i]; if(!s) return closeSheet();
     t.saetze.splice(sheet.i,1); renum(t,s.uebung); put('trainings',t); save(); closeSheet(); render(); toast('Satz gelöscht'); return; }
@@ -611,28 +768,37 @@ document.addEventListener('click',e=>{
     if(!t.ende&&s>Date.now()){ toast('Ein laufendes Training kann nicht in der Zukunft beginnen'); return; }
     Object.assign(t,{name:n,datum:d,start:s,ende:x}); put('trainings',t); save(); closeSheet(); render(); return; }
   if(t&&ds.tvorl){ const v0=t.vorlage&&D.vorlagen[t.vorlage]&&!D.vorlagen[t.vorlage].del?D.vorlagen[t.vorlage]:null;
-    openSheet({m:'vedit',v:{id:v0?v0.id:'',name:v0?v0.name:t.name,uebungen:t.reihe.filter(id=>UE(id))}}); return; }
+    openSheet({m:'vedit',v:{id:v0?v0.id:'',name:v0?v0.name:t.name,uebungen:t.reihe.filter(id=>UE(id)),ziel:{...((v0&&v0.ziel)||{}),...JSON.parse(JSON.stringify(t.ziel))}}}); return; }
   /* Vorlagen */
-  if('vedit' in ds){ const v=ds.vedit&&D.vorlagen[ds.vedit]; openSheet({m:'vedit',v:v?{id:v.id,name:v.name,uebungen:(v.uebungen||[]).filter(id=>UE(id))}:{id:'',name:'',uebungen:[]}}); return; }
+  if('vedit' in ds){ const v=ds.vedit&&D.vorlagen[ds.vedit]; openSheet({m:'vedit',v:v?{id:v.id,name:v.name,uebungen:(v.uebungen||[]).filter(id=>UE(id)),ziel:JSON.parse(JSON.stringify(v.ziel||{}))}:{id:'',name:'',uebungen:[],ziel:{}}}); return; }
   if(sheet&&sheet.m==='vedit'){ const v=sheet.v; v.name=$('vn')?$('vn').value:v.name;
     if(ds.vmv){ const [i,d]=ds.vmv.split('|').map(Number), j=i+d; if(j<0||j>=v.uebungen.length) return; [v.uebungen[i],v.uebungen[j]]=[v.uebungen[j],v.uebungen[i]]; drawSheet(); return; }
+    if(ds.vz){ const id=ds.vz; if(sheet.zo===id) sheet.zo=null; else { if(!v.ziel[id]) v.ziel[id]=zielSuche(id)||ZSTD(); sheet.zo=id; } drawSheet(); return; }
+    if(ds.vzweg){ delete v.ziel[ds.vzweg]; sheet.zo=null; drawSheet(); return; }
+    if(ds.vzalle){ v.uebungen.forEach(id=>{ if(!v.ziel[id]) v.ziel[id]=ZSTD(); }); drawSheet(); return; }
     if(ds.vrm!=null){ v.uebungen.splice(+ds.vrm,1); drawSheet(); return; }
     if(ds.vsave){ const name=v.name.trim(); if(!name){ toast('Bitte einen Namen eingeben'); $('vn').focus(); return; }
       const o=v.id&&D.vorlagen[v.id]&&!D.vorlagen[v.id].del?D.vorlagen[v.id]:{id:uid('v'),ord:vorlagen().reduce((a,x)=>Math.max(a,x.ord??0),-1)+1};
-      put('vorlagen',{...o,name,uebungen:v.uebungen.slice()}); save(); closeSheet(); render(); toast('Vorlage „'+name+'“ gespeichert'); return; }
+      const ziel={}; v.uebungen.forEach(id=>{ const z=zN(v.ziel[id]); if(z) ziel[id]=z; });
+      put('vorlagen',{...o,name,uebungen:v.uebungen.slice(),ziel}); save(); closeSheet(); render(); toast('Vorlage „'+name+'“ gespeichert'); return; }
     if(ds.vdel){ if(!armed(b,'Wirklich löschen?')) return; rm('vorlagen',v.id); save(); closeSheet(); render(); toast('Vorlage gelöscht'); return; } }
   /* Übungen */
   if('uedit' in ds){ openSheet({m:'uedit',id:ds.uedit||null}); if(!ds.uedit&&!matchMedia('(pointer:coarse)').matches) $('un').focus(); return; }
   if(sheet&&sheet.m==='uedit'){
-    if(ds.usave){ const u=uSpeichern($('un').value,$('ug').value,sheet.id); if(!u) return; save(); closeSheet(); render(); return; }
+    if(ds.musk){ const k=ds.musk, m=sheet.musk=sheet.musk||muskVon(sheet.id?D.uebungen[sheet.id]:null,$('ug').value), h=m.haupt.includes(k), n=m.neben.includes(k);
+      m.haupt=m.haupt.filter(x=>x!==k); m.neben=m.neben.filter(x=>x!==k); if(h) m.neben.push(k); else if(!n) m.haupt.push(k); $('umusk').innerHTML=muskChips(m); return; }
+    if(ds.usave){ const u=uSpeichern($('un').value,$('ug').value,sheet.id,sheet.musk); if(!u) return; save(); closeSheet(); render(); return; }
     if(ds.udel){ if(!armed(b,'Wirklich löschen?')) return; const id=sheet.id; rm('uebungen',id);
       live('vorlagen').forEach(v=>{ if((v.uebungen||[]).includes(id)) put('vorlagen',{...v,uebungen:v.uebungen.filter(x=>x!==id)}); });
       save(); closeSheet(); render(); toast('Übung gelöscht – der Verlauf bleibt'); return; } }
 });
 /* Eingaben */
 document.addEventListener('input',e=>{ const el=e.target;
-  if(el.id==='uq'&&sheet&&sheet.m==='uadd'){ sheet.q=el.value; $('ures').innerHTML=uaddRes(sheet); return; } });
+  if(el.id==='uq'&&sheet&&sheet.m==='uadd'){ sheet.q=el.value; $('ures').innerHTML=uaddRes(sheet); return; }
+  if(el.id==='aKg'){ $('aufV').innerHTML=aufVor(num(el.value)); return; }
+  if(el.dataset.zf){ const z=sheetZiel(); if(z) z[el.dataset.zf]=el.tagName==='SELECT'?+el.value:el.value; } });
 document.addEventListener('change',e=>{ const el=e.target, t=curT();
+  if(el.id==='ug'&&sheet&&sheet.m==='uedit'&&!sheet.musk){ $('umusk').innerHTML=muskChips(muskVon(sheet.id?D.uebungen[sheet.id]:null,el.value)); return; }
   if(el.id==='vadd'&&sheet&&sheet.m==='vedit'&&el.value){ sheet.v.name=$('vn').value; sheet.v.uebungen.push(el.value); drawSheet(); return; }
   if(t&&el.dataset.unotein){ const u=el.dataset.unotein, v=el.value.trim(); if(v) t.uebNotiz[u]=v; else { delete t.uebNotiz[u]; noteOpen[u]=false; } put('trainings',t); save(); return; }
   if(t&&el.dataset.tnotiz){ t.notiz=el.value.trim(); put('trainings',t); save(); return; }
@@ -641,7 +807,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&sheet){ closeSheet(); return; }
   if(e.key==='Enter'&&e.target.matches('input.in')){
     if(sheet&&sheet.m==='uadd'&&e.target.id==='uq'){ const f=document.querySelector('#ures [data-upick],#ures [data-unew]'); if(f){ e.preventDefault(); f.click(); } return; }
-    const ok=sheet?document.querySelector('#dlg [data-sok],#dlg [data-usave],#dlg [data-vsave],#dlg [data-tsave]'):(e.target.closest('.tim')?document.querySelector('[data-ssave]'):null);
+    const ok=sheet?document.querySelector('#dlg [data-sok],#dlg [data-usave],#dlg [data-vsave],#dlg [data-tsave],#dlg [data-zsave],#dlg [data-aufok],#dlg [data-mzsave]'):(e.target.closest('.tim')?document.querySelector('[data-ssave]'):null);
     if(ok){ e.preventDefault(); e.target.blur(); ok.click(); } } });
 
 /* ---------- Sicherung ---------- */

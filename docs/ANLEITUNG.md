@@ -171,6 +171,10 @@ Unter *Tag* trägt ein Knopf die Menge direkt als Getränk ein. Welche Knöpfe e
 
 Was zusammen eingetragen wird (ein Teller, ein Essen-Foto), ist eine Mahlzeit. In der Zeitleiste steht jede Mahlzeit als eigene Zeile, auch wenn mehrere in dieselbe Stunde fallen. Zugeklappt zeigt sie Name, Uhrzeit, Anzahl der Teile und die addierten Nährwerte (kcal, Eiweiß, Kohlenhydrate, Fett, gesättigte Fettsäuren, Zucker). Antippen klappt sie auf: alle Summen, die einzelnen Teile (antippen zum Bearbeiten) und Knöpfe zum Umbenennen, *+ Teil hinzufügen*, *Als Rezept speichern* und *Löschen*. Über die Felder *Datum* und *Uhrzeit* verschiebst du die ganze Mahlzeit, auch auf einen anderen Tag; alle Teile wandern mit. Den Namen gibst du beim Eintragen unter dem Teller ein; ohne Namen setzt die App einen aus den Teilen zusammen. Ältere Einträge mit derselben Uhrzeit gelten als eine Mahlzeit.
 
+### Ziele und Steigerung (Training)
+
+Unter **Übungen → Vorlage bearbeiten** je Übung auf „Ziel“ tippen: Sätze, Wiederholungen von–bis, Pause und Gewichtssprung. Beim Training steht dann ein Vorschlag an der Übung, und die Pause läuft rückwärts. Übungen ohne Ziel funktionieren wie bisher. Die Reihenfolge der Vorlagen bestimmt, was „Als Nächstes“ dran ist. „Aufwärmen“ berechnet leichte Sätze aus dem Arbeitsgewicht. Welche Muskeln eine Übung trainiert, stellst du an der Übung selbst ein.
+
 ### Kalender-Abo (Aufgaben)
 
 Aufgaben → Einstellungen → *Kalender-Abo*. Die Adresse (`…/aufgaben.ics` oder je Person) in iOS unter *Einstellungen → Apps → Kalender → Kalender-Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen* eintragen. Offene Aufgaben mit Datum erscheinen mit Erinnerung. Das funktioniert nur im Heimnetz bzw. über das VPN. Private Aufgaben erscheinen nur im eigenen Kalender.
