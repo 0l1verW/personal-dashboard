@@ -34,6 +34,8 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 - Startseite: frischt den Browser-Zwischenspeicher für `www/shared/` bei jedem Öffnen auf, damit Änderungen daran sofort wirken.
 - Kurzinfo `sum_<id>`: neues optionales Feld `ex` mit Werten für die Kacheln (in `www/shared/shell.js` gerechnet).
 - Semesterplaner: Linien-Symbole statt Emoji.
+- Aufgaben: Die App öffnet immer mit „Für mich“; der Personen-Filter wird nicht mehr dauerhaft gemerkt. Neue Aufgaben sind damit für einen selbst vorausgewählt, „mich“ steht in der Auswahl vorn.
+- Einkaufsliste: Der Kalender mit den Abholterminen aktualisiert sich von jedem Gerät, das die Liste bearbeiten darf, nicht mehr nur von Admin-Geräten.
 - Tageskopien: Beim Aufräumen zählen die Kopien eigener Daten je Person (`tool__person`) nicht mehr zu den Kopien des gemeinsamen Tools – vorher blieben dadurch weniger als 60 Tage übrig.
 - Einkaufsliste: Im Artikel-Blatt gibt es jetzt **Marke** (mit „Ähnliche andere Marke ist auch ok“), Knöpfe −/+ für die Menge und **Dringend** (steht ganz oben, auch auf der Kachel). Marke, Notiz und Bereich werden je Artikel gemerkt und beim nächsten Eintragen vorgeschlagen bzw. bei Schnelleingabe und „Oft gekauft“ übernommen.
 - Einkaufs-CSV: neue Spalten `marke` und `andere_marke_ok` (hinten angehängt), `suchbegriff` enthält die Marke; Skill `rewe-bestellung` beachtet sie. Den Skill neu hochladen.

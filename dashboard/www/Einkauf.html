@@ -384,7 +384,7 @@ function oft(){ const on=new Set(offen().map(i=>norm(i.name)));
 /* ---------- Abholtermine + Kalender-Abo ----------
    D.abh {id:{id,datum:'JJJJ-MM-TT',von:'HH:MM',bis:'HH:MM',ort (Adresse),pin,nr (Bestellnummer),zahlung,notiz,wer,upd}}
    – von/bis dürfen fehlen (dann ganztägig), alle Textfelder sind optional. Die Abholinfos von REWE lassen sich einfügen (abhParse).
-   Auf dem Pi schreibt die Liste daraus /einkauf.ics (PUT /api/ics_einkauf, nur Admins) – im Handy-Kalender abonnierbar. */
+   Auf dem Pi schreibt die Liste daraus /einkauf.ics (PUT /api/ics_einkauf, alle mit Schreibrecht auf die Einkaufsliste) – im Handy-Kalender abonnierbar. */
 const ABH_ZURUECK=60;   // so viele Tage alte Termine bleiben im Kalender stehen
 const ABH_ERINN=['-PT1H','-PT15M'];   // Erinnerungen vor Beginn (ganztägig: um 9 Uhr)
 const p2=n=>String(n).padStart(2,'0');
@@ -441,8 +441,8 @@ function icsText(){ const stamp=icsZ(Date.now()), ab=Date.now()-ABH_ZURUECK*864e
     const al=icsEsc('Einkauf abholen'+(a.pin?' – PIN '+a.pin:''));
     (a.von?ABH_ERINN:['PT9H']).forEach(tr=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+al,'TRIGGER:'+tr,'END:VALARM')); L.push('END:VEVENT'); });
   L.push('END:VCALENDAR'); return L.map(icsFold).join('\r\n')+'\r\n'; }
-let lastIcs='';
-const icsDarf=()=>!!window.__PI_SYNC&&(!ROLE||!!ROLE.admin);
+let lastIcs='', icsT=null;
+const icsDarf=()=>!!window.__PI_SYNC&&canEdit();
 function pushIcs(){ if(!icsDarf()||!D) return; const body=icsText(), sig=body.replace(/DTSTAMP:\w+/g,''); if(sig===lastIcs) return; lastIcs=sig;
   fetch('/api/ics_einkauf',{method:'PUT',headers:{'Content-Type':'text/calendar'},body}).then(r=>{ if(!r.ok) lastIcs=''; }).catch(()=>{ lastIcs=''; }); }
 const aboUrl=()=>location.origin+'/einkauf.ics', aboWebcal=()=>'webcal://'+location.host+'/einkauf.ics';
@@ -544,7 +544,7 @@ function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
       <div class="fl"><a class="btn pri" href="${esc(aboWebcal())}">Im Kalender abonnieren</a><button class="btn" data-abocp="1">Adresse kopieren</button></div>
       <div class="fs"><label class="lt" for="aboIn">Adresse</label><input class="in mono" id="aboIn" value="${esc(aboUrl())}" readonly></div>
       <p class="note"><b>iPhone/iPad:</b> „Im Kalender abonnieren“ antippen – oder Einstellungen › Kalender › Accounts › Account hinzufügen › Andere › Kalenderabo hinzufügen und die Adresse einfügen.<br>Damit die Erinnerungen (1 Std. und 15 Min. vorher) sicher kommen: beim Abo „Hinweise entfernen“ ausschalten und unter Einstellungen › Mitteilungen › Kalender „Dringliche Mitteilungen“ einschalten – dann auch im Fokus-Modus.<br><b>Android/Google:</b> Google Kalender im Browser › Weitere Kalender › Per URL. <b>Outlook:</b> Kalender hinzufügen › Aus dem Internet abonnieren.</p>
-      ${icsDarf()?'':'<p class="note">Der Kalender wird aktualisiert, sobald jemand mit Admin-Rechten die Einkaufsliste öffnet.</p>'}`
+      ${icsDarf()?'':'<p class="note">Der Kalender wird aktualisiert, sobald jemand, der die Einkaufsliste bearbeiten darf, sie öffnet.</p>'}`
       :'<p class="note">Das Kalender-Abo gibt es nur, wenn die Einkaufsliste auf dem Pi läuft.</p>'}</div>`; return; }
   if(s.m==='set'){ const O=D.set.order;
     d.innerHTML=`<div class="dh"><h3 id="dlgT">Reihenfolge im Laden</h3><button class="x" data-close="1" aria-label="Schließen">×</button></div>
@@ -658,6 +658,7 @@ function cleanup(){ if(!canEdit()) return; const alt=gekaufte().filter(i=>Date.n
   if(location.hash==='#neu'){ history.replaceState(null,'',location.pathname); setTimeout(()=>{ const q=$('qa'); if(q) q.focus(); },100); }
   /* Änderungen anderer Geräte (sync.js meldet sie als storage-Ereignis): neu zeichnen, außer es ist gerade ein Blatt offen */
   window.addEventListener('storage',e=>{ if(e.key!==KEY||!e.newValue) return; let x=null; try{ x=JSON.parse(e.newValue); }catch(_){} if(!x) return; D=normalize(x);
+    clearTimeout(icsT); icsT=setTimeout(pushIcs,1200);   // Kalender auch nach Änderungen anderer Geräte auf den neuen Stand bringen
     if(!sheet) render(); else if(sheet.m==='set') drawSheet();
     else if(SELM()){ const L=document.querySelectorAll('[data-sel]'), A=expAlle();   // Liste nur neu zeichnen, wenn sich Artikel geändert haben
       if(L.length!==A.length||A.some((i,k)=>L[k].dataset.sel!==i.id)){ const db=document.querySelector('.db'), y=db?db.scrollTop:0; drawSheet(); const n=document.querySelector('.db'); if(n) n.scrollTop=y; } else expUpdate(); } });

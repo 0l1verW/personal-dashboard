@@ -552,7 +552,7 @@ function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
       <div class="fs"><span class="lt">Wann</span><div class="fl">${Q.map(([l,k])=>`<button class="opt" data-dq="${k}" aria-pressed="${t.due===k}"${dis}>${l}</button>`).join('')}<button class="opt" data-dq="x" aria-pressed="${!t.due}"${dis}>ohne Datum</button></div>
         <div class="fl"><input class="in" type="date" id="tDue" value="${t.due||''}" aria-label="Datum"${dis}><input class="in" type="time" id="tZeit" value="${t.zeit||''}" aria-label="Uhrzeit (optional)"${dis} style="max-width:140px"></div>
         ${t.due?`<label class="sw"><input type="checkbox" id="tArt"${t.art==='am'?' checked':''}${dis}> Fester Termin (genau an diesem Tag, nicht „bis“)</label>`:''}</div>
-      <div class="fs"><span class="lt">Für</span><div class="fl">${PL.map(p=>`<button class="opt" data-fuer="${esc(p.id)}" aria-pressed="${t.fuer===p.id}"${dis}>${av(p.id)}${esc(p.id===me?'mich':p.name)}</button>`).join('')}</div>
+      <div class="fs"><span class="lt">Für</span><div class="fl">${[...PL].sort((a,b)=>(b.id===me)-(a.id===me)).map(p=>`<button class="opt" data-fuer="${esc(p.id)}" aria-pressed="${t.fuer===p.id}"${dis}>${av(p.id)}${esc(p.id===me?'mich':p.name)}</button>`).join('')}</div>
         ${privSw?`<label class="sw"><input type="checkbox" id="tPriv"${t.privat?' checked':''}> Privat</label><span class="pnote">Nur du siehst diese Aufgabe – auch Admins nicht.</span>`:''}</div>
       <div class="fs"><span class="lt">Liste</span><div class="fl"><button class="opt" data-lis="" aria-pressed="${!list(t.liste)}"${dis}>keine</button>${lists().map(l=>`<button class="opt" data-lis="${l.id}" aria-pressed="${t.liste===l.id}"${dis}><i class="dot" style="background:${esc(l.farbe)}"></i>${esc(l.name)}</button>`).join('')}${ed?'<button class="opt" data-lisnew="1">+ neu</button>':''}</div></div>
       <div class="fs"><span class="lt">Wichtigkeit</span><div class="fl">${PRIO.map((l,i)=>`<button class="opt pro pr${i}" data-prio="${i}" aria-pressed="${pr(t)===i}"${dis}>${i?'<b>'+'!'.repeat(i)+'</b> ':''}${l}</button>`).join('')}</div></div>
@@ -620,7 +620,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-v]'); if(!b||b.disabled) return; const ds=b.dataset;
   if(ds.v){ view=ds.v; curList=null; laterAll=false; if(sheet) closeSheet(true); try{ localStorage.setItem('aufg_view2',view); }catch(_){} render(); return scrollTo(0,0); }
   if(ds.new||ds.qadd){ openNew(); return; }
-  if(ds.wen){ wen=ds.wen; try{ localStorage.setItem('aufg_wen',wen); }catch(_){} return render(); }
+  if(ds.wen){ wen=ds.wen; return render(); }
   if(ds.day) return scrollToDay(ds.day);
   if(ds.news){ newsOpen=!newsOpen; return render(); }
   if(ds.more){ laterAll=true; return render(); }
@@ -741,9 +741,8 @@ let toastT; function toast(m,undo){ const t=$('toast'); t.innerHTML=esc(m)+(undo
 function setTheme(th){ document.documentElement.setAttribute('data-theme',th); try{ localStorage.setItem('aufg_theme',th); }catch(e){} }
 
 (function init(){
-  try{ const th=localStorage.getItem('aufg_theme'); if(th) document.documentElement.setAttribute('data-theme',th); view=localStorage.getItem('aufg_view2')||'anstehend'; wen=localStorage.getItem('aufg_wen')||'me'; }catch(e){}
+  try{ const th=localStorage.getItem('aufg_theme'); if(th) document.documentElement.setAttribute('data-theme',th); view=localStorage.getItem('aufg_view2')||'anstehend'; localStorage.removeItem('aufg_wen'); }catch(e){}   // Personen-Filter wird nicht gemerkt: die App öffnet immer mit „Für mich“
   if(!['anstehend','listen','erledigt'].includes(view)) view='anstehend';
-  if(!seesAll()&&!['me','von'].includes(wen)) wen='me';
   load(); if(!me&&!ROLE) me=localStorage.getItem('pd_person')||(location.protocol==='file:'?owner().id:null);
   if(me) seenLoad(); else SEEN={_0:Date.now()};
   render(); setTimeout(()=>{ pushSum(); pushIcs(); },1500); loadPersons();

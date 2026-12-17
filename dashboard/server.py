@@ -1038,8 +1038,13 @@ class H(SimpleHTTPRequestHandler):
             if not c['admin']: return self.send(403, b'{"error":"nur Admins"}')
             return self.personen_put(raw)
         if k.startswith('ics_'):
-            if not c['admin']: return self.send(403, b'{"error":"nur Admins"}')
-            if c.get('eigen') and not k.startswith('ics_aufgaben'):   # Kalender eines Tools mit eigenen Daten nicht über den gemeinsamen schreiben
+            if k == 'ics_einkauf':                  # Abholtermine: alle, die die Einkaufsliste bearbeiten dürfen
+                if not lvl_ok(c['tools'].get('einkauf'), 'edit'): return self.send(403, b'{"error":"nur ansehen"}')
+                skip = 'einkauf' in (c.get('eigen') or [])
+            else:
+                if not c['admin']: return self.send(403, b'{"error":"nur Admins"}')
+                skip = c.get('eigen') and not k.startswith('ics_aufgaben')
+            if skip:                                # Kalender eines Tools mit eigenen Daten nicht über den gemeinsamen schreiben
                 return self.send(200, b'{"ok":true,"uebersprungen":true}')
         elif k.startswith('sum_'):
             app = app_by_id(k[4:].split('__')[0])
