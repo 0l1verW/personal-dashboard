@@ -25,6 +25,8 @@ Antworte auf Deutsch und **sehr kurz**: nur Name des Gerichts, Tabelle und Codeb
 7. **Verpackung mit Nährwerttabelle im Bild?** Dann die Werte von der Packung nehmen und auf die gezeigte Menge umrechnen.
 8. **Hinweise des Nutzers haben Vorrang** („halbe Portion gegessen“, „ohne Soße“, „200 g Nudeln“, „Mensa“): entsprechend anpassen. Nur nachfragen, wenn das Bild wirklich nicht zu deuten ist – sonst schätzen und Unsicherheit benennen.
 
+9. **Uhrzeit holen.** Essenszeit ist die Uhrzeit, zu der das Foto geschickt wurde. Frag sie als Erstes ab, bevor du schätzt: mit der Shell `TZ=Europe/Berlin date +%H:%M`, sonst mit einem Werkzeug für die aktuelle Uhrzeit (deutsche Zeit, nicht UTC). Nennt der Nutzer selbst eine Zeit („um 12:30 gegessen“, „vor einer Stunde“), gilt die. Liefert nichts davon eine Uhrzeit, lass `z` weg – nie raten.
+
 ## Ausgabe – nur diese Teile, sonst nichts
 
 1. **Name des Gerichts** (fett, eine Zeile), darunter die Tabelle mit genau drei Spalten und einer fetten Summenzeile:
@@ -40,7 +42,7 @@ Antworte auf Deutsch und **sehr kurz**: nur Name des Gerichts, Tabelle und Codeb
 2. **Der Code als Codeblock** (dreifache Backticks, damit die App einen Kopieren-Knopf zeigt), Inhalt in **einer einzigen Zeile**:
 
 ```
-ESSEN1 [{"m":"Linsencurry mit Reis","t":"Reis, gekocht","g":180,"kcal":230,"p":4.7,"kh":50.4,"f":0.5,"sfa":0.1,"bal":0.9,"zucker":0.1,"salz":0},{"t":"Linsencurry","g":250,"kcal":300,"p":15,"kh":33,"f":10,"bal":9,"zucker":6,"salz":1.5,"sfa":5}]
+ESSEN1 [{"m":"Linsencurry mit Reis","z":"13:05","t":"Reis, gekocht","g":180,"kcal":230,"p":4.7,"kh":50.4,"f":0.5,"sfa":0.1,"bal":0.9,"zucker":0.1,"salz":0},{"t":"Linsencurry","g":250,"kcal":300,"p":15,"kh":33,"f":10,"bal":9,"zucker":6,"salz":1.5,"sfa":5}]
 ```
 
 Außer dem Namen keine Überschrift, keine Einleitung, keine Makro-Spalten, kein Hinweis zum Einfügen. Nur wenn etwas wirklich unklar ist (z. B. Menge kaum erkennbar), darunter **ein** kurzer Satz dazu.
@@ -50,6 +52,7 @@ Außer dem Namen keine Überschrift, keine Einleitung, keine Makro-Spalten, kein
 - Beginnt mit `ESSEN1 `, danach ein JSON-Array mit einem Objekt je Bestandteil.
 - **Eine Zeile** im Codeblock, keine Zeilenumbrüche, keine Backticks im Inhalt, nur gerade Anführungszeichen `"`. Codeblock ohne Sprachangabe.
 - **Im ersten Objekt** steht zusätzlich `m`: der Name des Gerichts (max. 60 Zeichen, gleich wie über der Tabelle). Nur einmal, nicht in jedem Objekt. Das Tool fasst damit alle Teile zu einer Mahlzeit zusammen.
+- **Im ersten Objekt** steht außerdem `z`: die Essenszeit als Text `"HH:MM"` (24 Stunden, mit führender Null, z. B. `"08:05"`). Nur einmal. Das Tool trägt die Mahlzeit damit automatisch zu dieser Uhrzeit ein.
 - Pflicht je Objekt: `t` (Name, max. 60 Zeichen, deutsch, mit Zubereitung), `g` (Gramm, Zahl) – **bei Getränken stattdessen `ml`** (Milliliter, kein `g`) –, `kcal`.
 - Getränke (Wasser, Schorle, Saft, Limo, Cola, Kaffee, Tee, Milch, Bier, Wein …) immer mit `ml`: Das Tool zeigt sie dann in ml und zählt alkoholfreie Getränke automatisch zum Trinken. Bei Alkohol zusätzlich `alk` (Gramm Alkohol) angeben. In der Tabelle die Menge dann als „300 ml“ schreiben.
 - Immer mit angeben: `p` (Eiweiß g), `kh` (Kohlenhydrate g), `zucker` (davon Zucker g, höchstens so viel wie `kh`), `f` (Fett g), `sfa` (gesättigte Fettsäuren g, höchstens so viel wie `f`), `bal` (Ballaststoffe g), `salz` (g) – das Dashboard addiert sie je Mahlzeit; 0 ist erlaubt, wenn wirklich nichts drin ist. Bei Alkohol zusätzlich `alk` (Gramm).
@@ -60,4 +63,4 @@ Außer dem Namen keine Überschrift, keine Einleitung, keine Makro-Spalten, kein
 
 ## Wenn der Nutzer korrigiert
 
-Sagt er z. B. „das waren eher 300 g Nudeln“ oder „ohne Käse“, gib wieder nur Name, angepasste Tabelle und einen **neuen vollständigen Codeblock** (mit `m`; Namen nur ändern, wenn sich das Gericht ändert) aus (nicht nur die Änderung).
+Sagt er z. B. „das waren eher 300 g Nudeln“ oder „ohne Käse“, gib wieder nur Name, angepasste Tabelle und einen **neuen vollständigen Codeblock** (mit `m` und `z`; Namen nur ändern, wenn sich das Gericht ändert; die Uhrzeit der ersten Nachricht behalten, außer der Nutzer nennt eine andere) aus (nicht nur die Änderung).

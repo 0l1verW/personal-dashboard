@@ -7,3 +7,8 @@
 - „Mahlzeiten“-Kachel unter „Tag“ und „eiweißreiche Mahlzeiten“ zählen jetzt Mahlzeiten statt Stunden. Dashboard-Kachel zeigt die letzten Mahlzeiten statt Einzelteile.
 - Geändert: `quellcode/ernaehrung/app1.js`, `app2.js`, `app3.js`, `style.css` → `www/Ernaehrung.html`; `ki/skills/essen-foto/SKILL.md`, `ki/README.md`. Kein Neustart.
 - Getestet (Chromium, 375/768/1280 px, hell und dunkel): alte Einträge mit gleicher Uhrzeit werden eine Mahlzeit, Auf-/Zuklappen, Summen inkl. gesättigt und Zucker, Umbenennen einer alten Mahlzeit, ESSEN1 mit `m` setzt den Namen, Teil zu bestehender Mahlzeit hinzufügen, kein waagrechtes Scrollen, keine Skriptfehler.
+
+## Ernährung: Essenszeit im Foto-Code (17.12.2026)
+- `ESSEN1`: neues optionales Feld `z` (`"HH:MM"`) im ersten Teil oder in der Objektform. Der Skill `essen-foto` setzt die Uhrzeit der Nachricht mit dem Foto, beim Einfügen stellt das Blatt „Eintragen“ die Uhrzeit darauf (das Datum bleibt).
+- Nicht übernommen bei „+ Teil hinzufügen“, selbst geänderter Uhrzeit (`sheet.zt`) oder schon belegtem Teller. Ungültige oder fehlende Zeit: wie bisher. Ältere App-Stände ignorieren `z`.
+- Geändert: `quellcode/ernaehrung/app3.js` → `www/Ernaehrung.html`; `ki/skills/essen-foto/SKILL.md`, `ki/README.md`. Kein Neustart.

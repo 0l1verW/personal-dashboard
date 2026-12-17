@@ -33,12 +33,13 @@ Nach einer Änderung an einer `SKILL.md` den Skill neu packen und hochladen; den
 **Format `ESSEN1`** (wird von `fotoCode()` in `quellcode/ernaehrung/app3.js` gelesen):
 
 ```
-ESSEN1 [{"m":"Linsencurry mit Reis","t":"Reis, gekocht","g":180,"kcal":230,"p":4.7,"kh":50.4,"f":0.5,"sfa":0.1,"bal":0.9,"zucker":0.1,"salz":0},{"t":"Linsencurry","g":250,"kcal":300,"p":15,"kh":33,"f":10,"sfa":5}]
+ESSEN1 [{"m":"Linsencurry mit Reis","z":"13:05","t":"Reis, gekocht","g":180,"kcal":230,"p":4.7,"kh":50.4,"f":0.5,"sfa":0.1,"bal":0.9,"zucker":0.1,"salz":0},{"t":"Linsencurry","g":250,"kcal":300,"p":15,"kh":33,"f":10,"sfa":5}]
 ```
 
 | Feld | Pflicht | Bedeutung |
 |---|---|---|
 | `m` | nein | Name des ganzen Gerichts (höchstens 60 Zeichen), nur im ersten Teil. Alle Teile werden damit eine Mahlzeit dieses Namens; ohne `m` setzt das Tool einen Namen aus den Teilen zusammen. Statt im ersten Teil geht auch die Objektform `ESSEN1 {"m":"…","teile":[…]}`. Ältere Versionen des Tools ignorieren das Feld. |
+| `z` | nein | Essenszeit `HH:MM` (24 Stunden), nur im ersten Teil (oder in der Objektform neben `m`). Der Skill setzt die Uhrzeit der Nachricht mit dem Foto; das Tool stellt damit die Uhrzeit im Blatt „Eintragen“ ein. Ohne `z` gilt wie bisher die Zeit beim Öffnen des Blatts. Eine dort selbst geänderte Uhrzeit und „+ Teil hinzufügen“ haben Vorrang. Ältere Versionen des Tools ignorieren das Feld. |
 | `t` | ja | Name, höchstens 60 Zeichen (sonst „Foto-Schätzung“) |
 | `g` oder `ml` | ja | Menge in Gramm, bei Getränken stattdessen Milliliter (0 bis 5000). `ml` macht den Eintrag zum Getränk; alkoholfreie zählen zum Trinken. |
 | `kcal` | ja | Energie für genau diese Menge; Teile ohne `kcal` werden ignoriert |

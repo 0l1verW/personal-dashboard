@@ -207,18 +207,21 @@ function setTempo(v,soon){ let k0=G().kcal,k1; setS(s=>{ const o=phDelta(s.phase
 /* Foto-Schätzung (Skill „essen-foto“): Code „ESSEN1 [{…},…]“ ins Suchfeld einfügen → alle Teile landen auf dem Teller */
 function fotoCode(s){ s=String(s||'').replace(/[“”„]/g,'"'); if(!/^\s*ESSEN1\b/i.test(s)) return null;
   const m=/^\s*ESSEN1\s*(\[[\s\S]*\]|\{[\s\S]*\})\s*$/i.exec(s); if(!m) return [];
-  let x, mn=''; try{ x=JSON.parse(m[1]); }catch(_){ return []; }
-  if(x&&!Array.isArray(x)&&Array.isArray(x.teile)){ mn=x.m||x.name||''; x=x.teile; } else if(!Array.isArray(x)) x=[x];
+  let x, mn='', z=''; try{ x=JSON.parse(m[1]); }catch(_){ return []; }
+  if(x&&!Array.isArray(x)&&Array.isArray(x.teile)){ mn=x.m||x.name||''; z=x.z||''; x=x.teile; } else if(!Array.isArray(x)) x=[x];
   if(!mn){ const h=x.find(it=>it&&typeof it.m==='string'&&it.m.trim()); if(h) mn=h.m; }   // Name des Gerichts: Feld „m“ (im ersten Teil)
+  if(!z){ const h=x.find(it=>it&&typeof it.z==='string'&&it.z.trim()); if(h) z=h.z; }   // Essenszeit „HH:MM“: Feld „z“ (im ersten Teil)
   const R=x.slice(0,20).filter(it=>it&&typeof it==='object'&&+it.kcal>=0).map(it=>{ const n={};
     ALLK.forEach(k=>{ const v=+it[k]; if(it[k]!=null&&it[k]!==''&&isFinite(v)&&v>=0&&v<20000) n[k]=rK(k,v); });
-    const ml=+it.ml>0&&+it.ml<5000, g=ml?r1(it.ml):+it.g>0&&+it.g<5000?r1(it.g):0; return {ref:null,name:(String(it.t||it.name||'Foto-Schätzung').trim()||'Foto-Schätzung').slice(0,60),g,n,quelle:'foto',...(ml?{fl:1}:{})}; }); R.mn=String(mn||'').trim().slice(0,60); return R; }
+    const ml=+it.ml>0&&+it.ml<5000, g=ml?r1(it.ml):+it.g>0&&+it.g<5000?r1(it.g):0; return {ref:null,name:(String(it.t||it.name||'Foto-Schätzung').trim()||'Foto-Schätzung').slice(0,60),g,n,quelle:'foto',...(ml?{fl:1}:{})}; }); R.mn=String(mn||'').trim().slice(0,60);
+  const zt=/^\s*([01]?\d|2[0-3]):([0-5]\d)\s*$/.exec(String(z||'')); R.zeit=zt?zt[1].padStart(2,'0')+':'+zt[2]:''; return R; }
 let fqT; document.addEventListener('input',e=>{ const el=e.target;
   if(el.id==='q'&&sheet&&sheet.m==='add'){ const F=fotoCode(el.value);
     if(F){ if(!F.length){ sheet.q=el.value; sheet.open=null; if(!sheet.fw){ sheet.fw=1; toast('Der Code ist unvollständig – bitte komplett kopieren und einfügen.',4000); } return; }   // Hinweis nur einmal, nicht bei jedem Tastendruck
       sheet.fw=0; if(F.mn&&!sheet.mid){ const i=$('pn'); if(i&&i.value.trim()) sheet.mn=i.value.trim(); if(!sheet.mn) sheet.mn=F.mn; }
+      const zNeu=F.zeit&&!sheet.mid&&!sheet.zt&&!sheet.plate.length; if(zNeu) sheet.zeit=F.zeit;   // nicht bei „+ Teil hinzufügen“, selbst gewählter Uhrzeit oder schon belegtem Teller
       sheet.plate.push(...F); sheet.q=''; sheet.open=null; drawSheet(); const k=F.reduce((t,p)=>t+(+p.n.kcal||0),0);
-      return toast(`${F.mn?'„'+F.mn+'“: ':''}${F.length} ${F.length===1?'Teil':'Teile'} vom Foto auf dem Teller (${Math.round(k)} kcal) – prüfen, dann „Eintragen“`,4500); }
+      return toast(`${F.mn?'„'+F.mn+'“: ':''}${F.length} ${F.length===1?'Teil':'Teile'} vom Foto auf dem Teller (${Math.round(k)} kcal${zNeu?', '+F.zeit+' Uhr':''}) – prüfen, dann „Eintragen“`,4500); }
     sheet.fw=0; }
   if(el.id==='pn'&&sheet){ sheet.mn=el.value; return; }
   if(el.id==='q'&&sheet){ sheet.q=el.value; sheet.open=null; return drawRes(); }
@@ -254,7 +257,7 @@ document.addEventListener('change',e=>{ const el=e.target;
   if(el.dataset.mikro){ setS(s=>{ s.mikro=el.checked; }); return render(); }
   if(el.dataset.fast){ setS(s=>{ if(el.dataset.fast==='on') s.fasten.on=el.checked; else { const v=num(el.value); if(v>=8&&v<=23) s.fasten.h=Math.round(v); } }); return el.dataset.fast==='on'?render():renderSoon(); }
   if(el.dataset.zg!=null&&sheet&&sheet.m==='recipe'){ const v=num(el.value); if(v>0) sheet.r.zutaten[+el.dataset.zg].g=v; return drawSheet(); }
-  if(el.id==='sk'&&sheet) sheet.k=el.value; if(el.id==='sz'&&sheet) sheet.zeit=el.value;
+  if(el.id==='sk'&&sheet) sheet.k=el.value; if(el.id==='sz'&&sheet){ sheet.zeit=el.value; sheet.zt=1; }
   if(el.id==='scanFile'&&el.files[0]){ const file=el.files[0], to=scanFor; el.value=''; toast('Barcode wird gelesen …',60000);
     decodeBarcode(file).then(code=>gotCode(code,to)).catch(()=>toast('Der Barcode-Leser ist nur verfügbar, wenn die Seite vom Pi geöffnet wird.')); return; }
   if(el.id==='impFile'&&el.files[0]){ const r=new FileReader(); r.onload=()=>{ let x=null; try{ x=JSON.parse(r.result); }catch(_){}

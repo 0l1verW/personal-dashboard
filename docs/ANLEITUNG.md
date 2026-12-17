@@ -191,7 +191,7 @@ Ernährung → Ziele → Sport → *Garmin / Apple Health automatisch übernehme
 
 Mit dem KI-Assistenten Claude und zwei mitgelieferten Skills geht beides schneller:
 
-- **Essen-Foto:** Foto an Claude schicken, die zurückgegebene Codezeile (`ESSEN1 …`) in der Ernährung unter *Eintragen* ins Suchfeld einfügen; alle Bestandteile liegen dann auf dem Teller, und die Mahlzeit trägt den Namen, den Claude dem Gericht gegeben hat.
+- **Essen-Foto:** Foto an Claude schicken, die zurückgegebene Codezeile (`ESSEN1 …`) in der Ernährung unter *Eintragen* ins Suchfeld einfügen; alle Bestandteile liegen dann auf dem Teller, und die Mahlzeit trägt den Namen, den Claude dem Gericht gegeben hat. Als Uhrzeit ist die Zeit eingestellt, zu der du das Foto geschickt hast (änderbar; das Datum stellst du bei Bedarf selbst um).
 - **Einkaufsliste bestellen:** In der Einkaufsliste *Export für Online-Bestellung* → CSV an Claude geben; Claude füllt den REWE-Warenkorb und fragt bei Angeboten nach. Bezahlen und Abschicken machst du selbst. Danach im selben Blatt nur abhaken, was wirklich bestellt wurde.
 
 Installation der Skills, Formate und Datenschutz-Hinweise: [ki/README.md](../ki/README.md). Ohne KI geht beides auch von Hand.
