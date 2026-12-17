@@ -88,12 +88,11 @@ In `/verwaltung` (nur Besitzer und Admins):
 |---|---|
 | Recht je Tool | **Kein** (Tool unsichtbar), **Ansehen**, **Bearbeiten**. Familien-Tools (Aufgaben, Einkaufsliste) sind ohne Eintrag bearbeitbar. |
 | Admin | darf alles und die Verwaltung öffnen (braucht eine PIN). |
-| Aufgaben-Sicht | **eigene** (nur was für die Person ist oder von ihr kommt) oder **alle**. |
 | Daten: Gemeinsam / Eigene (leer) | Bei „Eigene“ bekommt die Person für dieses Tool eine eigene, leere Ablage auf dem Pi, z. B. ein eigenes Haushaltsbuch. Niemand sonst sieht sie, auch kein Admin. |
 
 Weitere Regeln:
-- **Private Aufgaben:** Was jemand für sich selbst einträgt, ist standardmäßig privat und nur für diese Person sichtbar.
-- **Wünsche:** Trägt eine Person ohne Admin-Recht eine Aufgabe für einen Admin ein, kommt sie als Wunsch an, der angenommen oder abgelehnt wird.
+- **Aufgaben:** Jede Person sieht, was für sie ist oder was sie vergeben hat. Admins sehen im Reiter *Admin* alle Aufgaben. Ältere private Aufgaben bleiben verborgen, bis die Person sie freigibt.
+- **Anfragen:** Eine Aufgabe für jemand anderen kommt dort als Anfrage an und wird angenommen oder abgelehnt. Die Antwort steht unter *Neuigkeiten*.
 - **Geteiltes Gerät:** Beim Personenwechsel verwirft das Gerät die lokale Kopie der vorherigen Person.
 
 ## 6. Sicherung und Wiederherstellung

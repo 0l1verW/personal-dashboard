@@ -320,7 +320,7 @@ def eigen_of(pid, raw=None):
     return sorted({str(i) for i in (r.get('eigen') or []) if str(i) in ok})
 def rechte_of(pid, has_secret, raw=None):
     """Wirksame Rechte: Besitzer und Admins (nur mit PIN/Passwort) dürfen alles. Sonst je Tool none/view/edit;
-    ohne Eintrag: Familien-Tools bearbeiten, alles andere kein Zugriff. Aufgaben-Sicht: eigene|alle. eigen: Tools mit eigenen Daten."""
+    ohne Eintrag: Familien-Tools bearbeiten, alles andere kein Zugriff. Aufgaben: Admins sehen alle, sonst nur eigene. eigen: Tools mit eigenen Daten."""
     raw = raw if raw is not None else rechte_raw()
     r = raw.get(pid) or {}
     admin = pid == owner_id() or (bool(r.get('admin')) and has_secret)
@@ -328,7 +328,7 @@ def rechte_of(pid, has_secret, raw=None):
     for x in apps():
         lv = (r.get('tools') or {}).get(x['id'])
         tools[x['id']] = 'edit' if admin else (lv if lv in LEVELS else ('edit' if x.get('familie') else 'none'))
-    sicht = 'alle' if admin else (r.get('sicht') if r.get('sicht') in ('eigene', 'alle') else 'eigene')
+    sicht = 'alle' if admin else 'eigene'
     return {'admin': admin, 'tools': tools, 'sicht': sicht, 'eigen': eigen_of(pid, raw)}
 def admins():
     U = auth_load()['users']; raw = rechte_raw()
@@ -341,7 +341,7 @@ def lvl_ok(have, need): return LEVELS.index(have or 'none') >= LEVELS.index(need
 
 def sees_own(t, p): return bool(p) and (t.get('von') == p or t.get('fuer') == p or t.get('erstVon') == p or p in ((t.get('wdh') or {}).get('rot') or []))
 def creator(t, p): return t.get('von') == p or t.get('erstVon') == p
-# ---- Private Aufgaben (Feld „privat“): sieht nur die Person, die sie für sich selbst eingetragen hat – auch kein Admin ----
+# ---- Ältere private Aufgaben (Feld „privat“, wird nicht mehr neu vergeben): sieht weiter nur die Person selbst, bis sie sie freigibt ----
 def priv_ok(t):
     """privat wirkt nur, wenn die Aufgabe für die eintragende Person selbst ist und nicht mit anderen abwechselt."""
     if not isinstance(t, dict) or not t.get('von'): return False
@@ -385,40 +385,70 @@ def drop_hidden(old, new, p):
     if isinstance(new.get('log'), dict): out['log'] = {i: g for i, g in new['log'].items() if not (isinstance(g, dict) and g.get('task') in hid)}
     return out
 FUER_OK = ('status', 'erledigtVon', 'erledigtAm', 'check', 'upd')
-def restrict(old, new, p, sicht, adm):
-    """Was eine Person ohne Admin-Rechte in den Aufgaben ändern darf: neue Aufgaben eintragen (an einen Admin als Wunsch),
-    eigene Einträge bearbeiten/löschen, sichtbare Aufgaben abhaken/Checkliste/Status, kommentieren, neue Listen.
-    Alles andere wird still verworfen."""
-    sees = (lambda t: not hidden(t, p)) if sicht == 'alle' else (lambda t: sees_own(t, p) and not hidden(t, p))
+LAEUFT = ('offen', 'arbeit', 'erledigt')
+def zusage_schutz(old, new, p):
+    """Admins: Hat die Person inzwischen angenommen, setzt ein Gerät mit altem Stand die Aufgabe nicht wieder auf „Anfrage“."""
+    OT = old.get('tasks') if isinstance(old.get('tasks'), dict) else {}
+    if not isinstance(new, dict) or not isinstance(new.get('tasks'), dict): return new
+    T = {}
+    for i, t in new['tasks'].items():
+        o = OT.get(i)
+        if isinstance(t, dict) and isinstance(o, dict) and not t.get('del') and t.get('status') == 'neu' and o.get('status') in LAEUFT and t.get('fuer') == o.get('fuer') and t.get('fuer') != p:
+            t = {**t, 'status': o['status'], 'ja': o.get('ja') or []}
+        T[i] = t
+    return {**new, 'tasks': T}
+def restrict(old, new, p):
+    """Was eine Person ohne Admin-Rechte in den Aufgaben ändern darf: neue Aufgaben eintragen (für andere als Anfrage, status „neu“),
+    Anfragen an sich annehmen oder ablehnen, eigene Einträge bearbeiten/löschen, sichtbare Aufgaben abhaken/Checkliste/Status,
+    kommentieren, neue Listen. Alles andere wird still verworfen. ja: wer schon zugesagt hat – setzt nur der Pi."""
+    sees = lambda t: sees_own(t, p) and not hidden(t, p)
     out = {'savedAt': new.get('savedAt') or 0}
     OT = old.get('tasks') if isinstance(old.get('tasks'), dict) else {}
     NT = new.get('tasks') if isinstance(new.get('tasks'), dict) else {}
     acc = {}
-    for i, t in NT.items():
+    for i, t in sorted(NT.items(), key=lambda x: x[0] not in OT):   # erst Änderungen, dann Neues: so kennt ein Folgetermin eine Zusage aus derselben Übertragung
         if not isinstance(t, dict): continue
         o = OT.get(i)
         if o is not None and float(t.get('upd') or 0) <= float(o.get('upd') or 0): continue   # unverändert
         if o is None:                                   # neu
             if t.get('del'): continue
             t = dict(t)
-            if t.get('wdh'):                            # Folgetermin einer Wiederholung darf Von/Status der Vorlage behalten
-                if not (sees(t) or p in ((t.get('wdh') or {}).get('rot') or [])): continue
+            pre = max((x for x in {**OT, **acc}.values() if isinstance(x, dict) and x.get('wdh') and x.get('titel') == t.get('titel') and x.get('von') == t.get('von')
+                       and x.get('status') in LAEUFT and sees(x)), key=lambda x: float(x.get('upd') or 0), default=None) if t.get('wdh') else None
+            if pre or (t.get('wdh') and t.get('von') != p):   # Folgetermin einer Wiederholung: Von bleibt, Zusagen gelten weiter
+                if not sees(t): continue
+                ja = (pre or {}).get('ja') or []; t['ja'] = ja
+                if t.get('fuer') not in (p, t.get('von'), (pre or {}).get('fuer')) and t.get('fuer') not in ja: t['status'] = 'neu'
             else:
-                t['von'] = p; t['erstVon'] = p
-                if t.get('fuer') != p and t.get('fuer') in adm: t['status'] = 'neu'
-                elif t.get('status') not in ('offen', 'neu'): t['status'] = 'offen'
+                t['von'] = p; t['erstVon'] = p; t.pop('ja', None)
+                if t.get('fuer') != p: t['status'] = 'neu'
+                elif t.get('status') not in LAEUFT: t['status'] = 'offen'
             acc[i] = t
         elif o.get('del') or not sees(o):
             continue                                    # Gelöschtes nicht wiederbeleben, Unsichtbares nicht anfassen
         elif creator(o, p):
-            if o.get('status') == 'neu' and not t.get('del') and t.get('status') != 'neu':
-                t = dict(t); t['status'] = 'neu'        # eigenen Wunsch nicht selbst annehmen
+            if not t.get('del'):
+                t = dict(t); nf, st, so = t.get('fuer'), t.get('status'), o.get('status')
+                if o.get('ja'): t['ja'] = o['ja']
+                else: t.pop('ja', None)
+                if nf != p:
+                    if nf != o.get('fuer'): t['status'] = so if so == 'erledigt' else 'offen' if nf == t.get('von') else 'neu'   # andere Person: neu fragen
+                    elif so == 'neu' or (so == 'abgelehnt' and st != 'abgelehnt'): t['status'] = 'neu'   # nicht für andere zusagen
+                    elif so in LAEUFT and st not in LAEUFT: t['status'] = so    # schon angenommen: alter Stand ändert das nicht
+                elif st not in LAEUFT and st != 'abgelehnt': t['status'] = 'offen'
             acc[i] = t
-        elif not t.get('del'):                          # von jemand anderem: nur Abhaken & Co.
+        elif not t.get('del'):                          # von jemand anderem: nur Antworten, Abhaken & Co.
             m = dict(o)
             for k in FUER_OK:
                 if k in t: m[k] = t[k]
-            if m.get('status') not in ('offen', 'arbeit', 'erledigt') or o.get('status') == 'neu': m['status'] = o.get('status')
+            if o.get('status') in ('neu', 'abgelehnt'):
+                m['status'] = o['status']
+                if o.get('fuer') == p and t.get('status') in LAEUFT + ('abgelehnt',):   # die gefragte Person antwortet
+                    m['status'] = t['status']; m['grund'] = str(t.get('grund') or '')[:500]
+                    if t['status'] != 'abgelehnt':
+                        m['ja'] = sorted({*(o.get('ja') or []), p})
+                        if 'due' in t: m['due'] = t['due']
+            elif m.get('status') not in LAEUFT: m['status'] = o.get('status')
             acc[i] = m
     out['tasks'] = acc
     vis = {**{i: t for i, t in OT.items() if isinstance(t, dict) and not t.get('del') and sees(t)}, **acc}
@@ -973,8 +1003,8 @@ class H(SimpleHTTPRequestHandler):
             keys = sorted({k for x in vis for k in x.get('keys', [])})
             ro = sorted({k for x in vis if c['tools'].get(x['id']) == 'view' for k in x.get('keys', [])})
             # sync.js: wechselt der Ablageort (eigene Daten an/aus, andere Person), lokale Kopie verwerfen. Aufgaben (gefiltert je
-            # Person, private Aufgaben) bekommen die Person als Marke – meldet sich am selben Gerät jemand anderes an, lädt es neu.
-            kmap = {k: (k + '@' + (c['pid'] or '') if (app_of_key(k) or {}).get('proPerson') else self.skey(k)) for k in keys}
+            # Person) bekommen Person und Sicht als Marke – ändert sich etwas davon am selben Gerät, lädt es neu.
+            kmap = {k: (k + '@' + (c['pid'] or '') + ('' if c['admin'] else '~eigene') if (app_of_key(k) or {}).get('proPerson') else self.skey(k)) for k in keys}
             aid, title = (a['id'], a.get('kurz') or a['titel']) if a else ('uni', os.path.basename(f)[:-5])
             html = re.sub(r'<link[^>]+fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*', '', html)   # Google Fonts raus …
             tag = (icon_tags(aid, title) + '<link rel="stylesheet" href="/fonts/fonts.css">'   # … lokale Schriften rein
@@ -1081,7 +1111,7 @@ class H(SimpleHTTPRequestHandler):
                     with open(f, encoding='utf-8') as fh: old = json.load(fh)
                 except Exception: old = {}
                 per = c['pid']
-                new = merge(old, restrict(old, new, per, c['sicht'], admins()))
+                new = merge(old, restrict(old, new, per))
                 vis = json.dumps(sicht_of(new, per, c['sicht'] != 'alle'), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
                 if new == old: return self.send(200, vis)
                 tageskopie(k, f)
@@ -1125,8 +1155,8 @@ class H(SimpleHTTPRequestHandler):
         """Modus „liste“: ganzer Stand (ältere Geräte) oder nur Geändertes (?d=1) – pro Eintrag zusammenführen."""
         ar = archiv_of(k)
         def teil(old):
-            if fam: return restrict(old, new, c['pid'], c['sicht'], admins())
-            if priv: return drop_hidden(old, new, c['pid'])
+            if fam: return restrict(old, new, c['pid'])
+            if priv: return zusage_schutz(old, drop_hidden(old, new, c['pid']), c['pid'])
             return new
         state, meta = liste_store(k, teil)
         eig = fam and c['sicht'] != 'alle'
@@ -1381,6 +1411,10 @@ if __name__ == '__main__':
         S = {'tasks': {'a': tp, 'b': {'von': 'm', 'fuer': 'o', 'upd': 1}}, 'log': {'l1': {'task': 'a', 'upd': 1}, 'l2': {'task': 'b', 'upd': 1}}}
         so = sicht_of(S, 'o', False); assert set(so['tasks']) == {'b'} and set(so['log']) == {'l2'} and set(sicht_of(S, 'm', False)['tasks']) == {'a', 'b'}
         assert set(drop_hidden(S, {'tasks': {'a': {**tp, 'upd': 2}}, 'log': {'l3': {'task': 'a', 'upd': 2}}}, 'o')['tasks']) == set()
+        K = {'tasks': {'x': {'id': 'x', 'von': 'a', 'fuer': 'b', 'status': 'neu', 'upd': 1}, 'y': {'id': 'y', 'von': 'a', 'fuer': 'b', 'status': 'offen', 'upd': 1}}}   # Anfragen
+        st = lambda pid, i, **f: (restrict(K, {'tasks': {i: {**K['tasks'].get(i, {'id': i}), 'upd': 2, **f}}}, pid)['tasks'].get(i) or {}).get('status')
+        assert st('b', 'x', status='offen') == 'offen' and st('b', 'x', status='abgelehnt') == 'abgelehnt' and st('a', 'x', status='offen') == 'neu' and st('c', 'x', status='offen') is None
+        assert st('a', 'y', status='neu') == 'offen' and st('a', 'y', fuer='c') == 'neu' and st('a', 'z', fuer='b', status='offen') == 'neu' and st('a', 'z', fuer='a', status='offen') == 'offen'
         assert base_key('ernaehrung_v1__sam') == 'ernaehrung_v1'
         print('SELBSTTEST OK', len(A), 'Tools'); sys.exit(0)
     print(f'{TITLE} läuft auf Port {PORT} – Daten in {DATA} – {len(apps())} Tools im Register')

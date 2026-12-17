@@ -19,37 +19,38 @@ function closeSheet(force){ if(!force&&sheet&&sheet.m==='task'&&sheet.dirty&&!co
 function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
   if(s.m==='task'){ const t=s.t, live_=s.id?D.tasks[s.id]:null, ed=s.isNew||mayEdit(live_), L=s.id?logOf(s.id):[], wk=wdhKey(t.wdh), dis=ed?'':' disabled';
     const td=today(), Q=[['heute',td],['morgen',kAdd(td,1)],['Wochenende',nextSat()],['nächste Woche',nextMon()]];
-    const isWish=t.status==='neu', mayAcc=isWish&&s.id&&t.fuer===me&&canEdit();
-    const privSw=ed&&(s.isNew||t.von===me)&&privOk({...t,von:t.von||me});   // nur die Person selbst stellt eigene Aufgaben auf privat
-    d.innerHTML=`<div class="dh"><h3 id="dlgT">${s.isNew?'Neue Aufgabe':isWish?'Wunsch':'Aufgabe'}</h3>${s.id&&t.status!=='offen'?`<span class="pill ${t.status}">${STAT[t.status]}</span>`:''}<button class="x" data-close="1" aria-label="Schließen">×</button></div>
+    const isWish=t.status==='neu', mayAcc=s.id&&t.fuer===me&&canEdit()&&(isWish||t.status==='abgelehnt');
+    const altPriv=ed&&!s.isNew&&t.von===me&&isPriv(D.tasks[s.id]);   // ältere private Aufgabe: lässt sich nur noch freigeben
+    d.innerHTML=`<div class="dh"><h3 id="dlgT">${s.isNew?'Neue Aufgabe':isWish?'Anfrage':'Aufgabe'}</h3>${s.id&&t.status!=='offen'?`<span class="pill ${t.status}">${STAT[t.status]}</span>`:''}<button class="x" data-close="1" aria-label="Schließen">×</button></div>
     <div class="db">
       <input class="in ttl" id="tTit" value="${esc(t.titel)}" placeholder="Was ist zu tun?" aria-label="Titel"${dis}>
       ${!ed?`<p class="note">Von ${esc(pName(t.von))} eingetragen${canTick(t)?' – du kannst abhaken, die Checkliste abhaken und kommentieren.':canEdit()?' – du kannst kommentieren.':'.'}</p>`:''}
-      ${s.isNew&&wishRule(t.fuer)?`<p class="note">Geht als <b>Wunsch</b> an ${esc(pName(t.fuer))} – er/sie nimmt ihn an oder lehnt ab.</p>`:''}
       <div class="fs"><span class="lt">Wann</span><div class="fl">${Q.map(([l,k])=>`<button class="opt" data-dq="${k}" aria-pressed="${t.due===k}"${dis}>${l}</button>`).join('')}<button class="opt" data-dq="x" aria-pressed="${!t.due}"${dis}>ohne Datum</button></div>
         <div class="fl"><input class="in" type="date" id="tDue" value="${t.due||''}" aria-label="Datum"${dis}><input class="in" type="time" id="tZeit" value="${t.zeit||''}" aria-label="Uhrzeit (optional)"${dis} style="max-width:140px"></div>
         ${t.due?`<label class="sw"><input type="checkbox" id="tArt"${t.art==='am'?' checked':''}${dis}> Fester Termin (genau an diesem Tag, nicht „bis“)</label>`:''}</div>
       <div class="fs"><span class="lt">Für</span><div class="fl">${[...PL].sort((a,b)=>(b.id===me)-(a.id===me)).map(p=>`<button class="opt" data-fuer="${esc(p.id)}" aria-pressed="${t.fuer===p.id}"${dis}>${av(p.id)}${esc(p.id===me?'mich':p.name)}</button>`).join('')}</div>
-        ${privSw?`<label class="sw"><input type="checkbox" id="tPriv"${t.privat?' checked':''}> Privat</label><span class="pnote">Nur du siehst diese Aufgabe – auch Admins nicht.</span>`:''}</div>
+        ${ed&&askRule(t.fuer)&&(s.isNew||t.fuer!==D.tasks[s.id].fuer)?`<p class="note">${esc(pName(t.fuer))} bekommt eine <b>Anfrage</b> und kann annehmen oder ablehnen. Du siehst die Antwort unter „Neuigkeiten“.</p>`:''}
+        ${s.isNew&&t.fuer===me&&admins().some(a=>a!==me)?'<p class="hinw">Admins können auch deine eigenen Aufgaben sehen.</p>':''}
+        ${altPriv?`<label class="sw"><input type="checkbox" id="tPriv"${t.privat?' checked':''}> Nur für mich sichtbar</label><p class="hinw">Private Aufgaben gibt es nicht mehr. Diese ältere bleibt verborgen, bis du den Haken entfernst – danach sehen Admins sie auch.</p>`:''}</div>
       <div class="fs"><span class="lt">Liste</span><div class="fl"><button class="opt" data-lis="" aria-pressed="${!list(t.liste)}"${dis}>keine</button>${lists().map(l=>`<button class="opt" data-lis="${l.id}" aria-pressed="${t.liste===l.id}"${dis}><i class="dot" style="background:${esc(l.farbe)}"></i>${esc(l.name)}</button>`).join('')}${ed?'<button class="opt" data-lisnew="1">+ neu</button>':''}</div></div>
       <div class="fs"><span class="lt">Wichtigkeit</span><div class="fl">${PRIO.map((l,i)=>`<button class="opt pro pr${i}" data-prio="${i}" aria-pressed="${pr(t)===i}"${dis}>${i?'<b>'+'!'.repeat(i)+'</b> ':''}${l}</button>`).join('')}</div></div>
       <div class="fs"><span class="lt">Wiederholen</span><div class="fl"><select class="in" id="wTyp" aria-label="Wiederholen"${dis} style="max-width:240px">${WDH.map(([k,l])=>`<option value="${k}"${wk===k?' selected':''}>${l}</option>`).join('')}${wk==='eigen'?`<option value="eigen" selected>${esc(wdhText(t.wdh))}</option>`:''}</select></div>
         ${t.wdh?`<label class="sw"><input type="checkbox" id="wBas"${t.wdh.basis==='erledigt'?' checked':''}${dis}> Ab Erledigung zählen (statt ab Termin)</label>
           <div class="fl"><span class="cap" style="font-size:13px;color:var(--muted)">Abwechselnd:</span>${PL.map(p=>`<button class="opt" data-rot="${esc(p.id)}" aria-pressed="${(t.wdh.rot||[]).includes(p.id)}"${dis}>${av(p.id)}${esc(p.name)}</button>`).join('')}</div>
-          ${(t.wdh.rot||[]).length>1?`<span style="font-size:12.5px;color:var(--muted)">Reihenfolge: ${t.wdh.rot.map(pName).join(' → ')}. Nach dem Abhaken ist die nächste Person dran.</span>`:''}`:''}</div>
+          ${(t.wdh.rot||[]).length>1?`<span style="font-size:12.5px;color:var(--muted)">Reihenfolge: ${t.wdh.rot.map(pName).join(' → ')}. Nach dem Abhaken ist die nächste Person dran. Wer noch nicht zugesagt hat, wird vorher gefragt.</span>`:''}`:''}</div>
       <div class="fs"><span class="lt">Checkliste ${(t.check||[]).length?`<span style="font-family:var(--mono)">${t.check.filter(c=>c.ok).length}/${t.check.length}</span>`:''}</span>
         ${(t.check||[]).length?`<div class="cl">${t.check.map((c,i)=>`<div class="cli${c.ok?' ok':''}"><button class="ck" data-cli="${i}" aria-pressed="${!!c.ok}" aria-label="Punkt abhaken"${s.isNew||canTick(live_||t)?'':' disabled'}><i>${CHK}</i></button><input class="in" data-clt="${i}" value="${esc(c.t)}" aria-label="Punkt"${ed?'':' readonly'}>${ed?`<button class="x" data-clx="${i}" aria-label="Punkt entfernen">×</button>`:''}</div>`).join('')}</div>`:''}
         ${ed?'<div class="fl"><input class="in" id="clNew" placeholder="Punkt hinzufügen …" enterkeyhint="enter"><button class="btn sm" data-cladd="1">+</button></div>':''}</div>
       <div class="fs"><span class="lt">Notiz</span><textarea class="in" id="tNot" placeholder="optional"${dis}>${esc(t.notiz)}</textarea></div>
       ${s.id?`<div class="fs"><span class="lt">Verlauf &amp; Kommentare</span><div class="log">${L.map(g=>g.sys?`<div class="lg sys">${esc(pName(g.wer))} ${esc(g.t)} · ${esc(fTs(g.ts))}</div>`:`<div class="lg">${av(g.wer,'s')}<div style="min-width:0"><div class="bx">${esc(g.t)}</div><div class="mt">${esc(pName(g.wer))} · ${esc(fTs(g.ts))}</div></div></div>`).join('')}</div>
-        ${canEdit()?`<div class="fl"><textarea class="in" id="cmt" rows="2" placeholder="${mayAcc?'Rückfrage an '+esc(pName(t.von))+' …':'Kommentar …'}" style="min-height:44px"></textarea><button class="btn sm" data-cmt="1">Senden</button></div>`:''}</div>`:''}
+        ${canEdit()?`<div class="fl"><textarea class="in" id="cmt" rows="2" placeholder="${mayAcc&&isWish?'Rückfrage an '+esc(pName(t.von))+' …':'Kommentar …'}" style="min-height:44px"></textarea><button class="btn sm" data-cmt="1">Senden</button></div>`:''}</div>`:''}
       ${t.status==='abgelehnt'&&t.grund?`<div class="note">Abgelehnt: ${esc(t.grund)}</div>`:''}
     </div>
     <div class="df">${s.id&&ed?`<button class="btn dng" data-tdel="1">Löschen</button>`:''}
-      ${mayAcc?`<button class="btn" data-rej="${t.id}">Ablehnen</button><button class="btn" data-acc="${t.id}">Annehmen</button>`:''}
+      ${mayAcc?`${isWish?`<button class="btn" data-rej="${t.id}">Ablehnen</button>`:''}<button class="btn" data-acc="${t.id}">${isWish?'Annehmen':'Doch annehmen'}</button>`:''}
       ${s.id&&open(t)&&canTick(t)?`<button class="btn" data-arb="1">${t.status==='arbeit'?'Pausieren':'In Arbeit'}</button>`:''}
-      ${s.id&&(t.status==='erledigt'||t.status==='abgelehnt')&&canEdit()&&(ed||t.status==='erledigt')?`<button class="btn" data-reopen="1">Wieder öffnen</button>`:''}
-      <span class="sp"></span>${s.id&&open(t)&&canTick(t)?`<button class="btn" data-done="${t.id}">Erledigt</button>`:''}${ed?`<button class="btn pri" data-tsave="1">${s.isNew?(wishRule(t.fuer)?'Wunsch senden':'Eintragen'):'Speichern'}</button>`:''}</div>`; return; }
+      ${s.id&&(t.status==='erledigt'||t.status==='abgelehnt')&&canEdit()&&(t.status==='erledigt'||(ed&&t.fuer!==me))?`<button class="btn" data-reopen="1">${t.status==='erledigt'?'Wieder öffnen':'Noch mal anfragen'}</button>`:''}
+      <span class="sp"></span>${s.id&&open(t)&&canTick(t)?`<button class="btn" data-done="${t.id}">Erledigt</button>`:''}${ed?`<button class="btn pri" data-tsave="1">${s.isNew?(askRule(t.fuer)?'Anfrage senden':'Eintragen'):'Speichern'}</button>`:''}</div>`; return; }
   if(s.m==='who'){ d.innerHTML=`<div class="dh"><h3 id="dlgT">Wer bist du?</h3>${me?'<button class="x" data-close="1" aria-label="Schließen">×</button>':''}</div>
     <div class="db"><p style="color:var(--muted);font-size:14px">Lokal geöffnet – das Gerät merkt sich die Person.</p>
       <div class="fl">${PL.map(p=>`<button class="opt" data-me="${esc(p.id)}" aria-pressed="${p.id===me}">${av(p.id)}${esc(p.name)}</button>`).join('')}</div></div>`; return; }
@@ -57,7 +58,7 @@ function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
     d.innerHTML=`<div class="dh"><h3 id="dlgT">Einstellungen</h3><button class="x" data-close="1" aria-label="Schließen">×</button></div>
     <div class="db">
       <div class="fs"><span class="lt">Angemeldet</span><div class="fl">${av(me)} <b>${esc(pName(me))}</b>${ROLE&&ROLE.ro?' <span class="pill">nur ansehen</span>':''}<span style="flex:1"></span><button class="btn sm" data-who="1">Person wechseln</button></div>
-        ${ROLE?`<p style="font-size:13px;color:var(--muted)">${seesAll()?'Du siehst alle Aufgaben der Familie, außer den privaten der anderen.':'Du siehst Aufgaben, die du eingetragen hast oder die für dich sind.'}${!A&&canEdit()?' Aufgaben, die du für '+admins().map(pName).join(' / ')+' einträgst, kommen dort als Wunsch an.':''} Was du für dich selbst einträgst, ist privat (Schloss): das siehst nur du, auch Admins nicht.</p>`:''}</div>
+        ${ROLE?`<p style="font-size:13px;color:var(--muted)">${A?'Du bist Admin: Unter „Admin“ siehst du alle Aufgaben der Familie.':'Du siehst Aufgaben, die für dich sind oder die du vergeben hast. Admins ('+esc(admins().map(pName).join(', '))+') können alle Aufgaben sehen.'} Was du jemand anderem gibst, kommt dort als Anfrage an.</p>`:''}</div>
       <div class="fs"><span class="lt">Listen</span>${A?lists().map(l=>`<div class="lrow"><input type="color" value="${esc(l.farbe)}" data-lcol="${l.id}" aria-label="Farbe von ${esc(l.name)}"><input class="in" value="${esc(l.name)}" data-lname="${l.id}" aria-label="Name der Liste"><button class="x" data-ldel="${l.id}" aria-label="${esc(l.name)} löschen">×</button></div>`).join('')
           :`<div class="fl">${lists().map(l=>`<span class="opt"><i class="dot" style="background:${esc(l.farbe)}"></i>${esc(l.name)}</span>`).join('')}</div>`}
         ${canEdit()?'<div class="fl"><input class="in" id="lNew" placeholder="Neue Liste …"><button class="btn sm" data-ladd="1">+</button></div>':''}</div>
@@ -67,7 +68,7 @@ function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
         <p style="font-size:12.5px;color:var(--muted)">iPhone/iPad: Einstellungen → Apps → Kalender → Kalender-Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen → Adresse einfügen. Offene Aufgaben mit Datum erscheinen mit Erinnerung (mit Uhrzeit 30 Min vorher, sonst 9 Uhr). Nur im Heimnetz.</p>`
         :'<p style="font-size:13px;color:var(--muted)">Das Kalender-Abo gibt es, wenn die Seite vom Pi geöffnet wird.</p>'}</div>
       ${A?`<div class="fs"><span class="lt">Daten</span><div class="fl"><button class="btn" data-exp="1">JSON-Backup speichern</button><button class="btn" data-imp="1">Backup einlesen</button></div>
-        <p style="font-size:12.5px;color:var(--muted)">${tasks().filter(open).length} offen · ${tasks().filter(t=>t.status==='erledigt').length} erledigt · ${tasks().filter(t=>t.status==='neu').length} Wünsche · zuletzt gespeichert ${D.savedAt?new Date(D.savedAt).toLocaleString('de-DE'):'noch nie'}</p></div>`:''}
+        <p style="font-size:12.5px;color:var(--muted)">${tasks().filter(open).length} offen · ${tasks().filter(t=>t.status==='erledigt').length} erledigt · ${tasks().filter(t=>t.status==='neu').length} Anfragen · zuletzt gespeichert ${D.savedAt?new Date(D.savedAt).toLocaleString('de-DE'):'noch nie'}</p></div>`:''}
     </div>`; return; }
 }
 function readForm(){ const s=sheet; if(!s||s.m!=='task') return; const t=s.t, v=id=>{ const e=$(id); return e?e.value:null; };
@@ -75,18 +76,20 @@ function readForm(){ const s=sheet; if(!s||s.m!=='task') return; const t=s.t, v=
   t.titel=(v('tTit')||'').trim(); t.notiz=v('tNot')||''; t.due=v('tDue')||null; t.zeit=v('tZeit')||null;
   const a=$('tArt'); t.art=a&&a.checked?'am':'bis';
   if(t.wdh){ const b=$('wBas'); if(b) t.wdh.basis=b.checked?'erledigt':'termin'; }
-  const pv=$('tPriv'); if(pv) t.privat=pv.checked&&privOk(t); else if(!privOk(t)) t.privat=false;
+  const pv=$('tPriv'); if(pv) t.privat=pv.checked; if(t.privat&&!privOk(t)) t.privat=false;
   (t.check||[]).forEach((c,i)=>{ const e=document.querySelector(`[data-clt="${i}"]`); if(e) c.t=e.value; }); }
 function saveTask(){ readForm(); const s=sheet, t=s.t; if(!t.titel){ toast('Bitte einen Titel eingeben'); return; }
+  if(!t.fuer){ toast('Bitte wählen, für wen die Aufgabe ist'); return; }
   if(t.wdh&&!t.due) t.due=firstDue(t.wdh); t.check=(t.check||[]).filter(c=>c.t.trim());
-  if(!privOk(t)) t.privat=false;
-  if(s.isNew){ t.status=wishRule(t.fuer)?'neu':'offen'; put('tasks',t); if(s.fromQa) qa=''; note(t.id,t.status==='neu'?'hat sich das gewünscht':'hat eingetragen',true); }
+  if(t.privat&&!privOk(t)) t.privat=false;
+  if(s.isNew){ t.status=askRule(t.fuer)?'neu':'offen'; put('tasks',t); if(s.fromQa) qa=''; note(t.id,t.status==='neu'?'hat angefragt':'hat eingetragen',true); }
   else { const o=D.tasks[s.id], ch=[]; [['titel','Titel'],['notiz','Notiz'],['due','Datum'],['zeit','Uhrzeit'],['prio','Wichtig'],['fuer','Für'],['liste','Liste']].forEach(([k,l])=>{ if(String(o[k]??'')!==String(t[k]??'')) ch.push(l); });
     if(JSON.stringify(o.wdh)!==JSON.stringify(t.wdh)) ch.push('Wiederholung'); if(JSON.stringify(o.check)!==JSON.stringify(t.check)) ch.push('Checkliste');
-    if(!!o.privat!==!!t.privat) ch.push('Privat');
+    if(!!o.privat!==!!t.privat) ch.push('Sichtbarkeit');
     ['status','erledigtVon','erledigtAm'].forEach(k=>t[k]=o[k]);   // Status kann sich inzwischen (Sync) geändert haben
+    if(o.ja) t.ja=o.ja; if(String(o.fuer)!==String(t.fuer)&&o.status!=='erledigt'){ t.status=t.fuer===me||t.fuer===t.von?'offen':'neu'; t.grund=''; }   // andere Person → neu fragen
     put('tasks',t); if(ch.length) note(t.id,'hat '+ch.join(', ')+' geändert',true); }
-  save(); sheet.dirty=false; closeSheet(true); toast(s.isNew?(t.status==='neu'?`Wunsch an ${pName(t.fuer)} geschickt`:'Eingetragen'+(isPriv(t)?' (privat)':'')):'Gespeichert'); }
+  save(); sheet.dirty=false; closeSheet(true); toast(s.isNew?(t.status==='neu'?`Anfrage an ${pName(t.fuer)} geschickt`:'Eingetragen'):'Gespeichert'); }
 const liveTask=()=>sheet&&sheet.id?D.tasks[sheet.id]:null;
 function scrollToDay(k){ const el=$('d-'+k); if(el){ el.scrollIntoView({behavior:'smooth',block:'start'}); return; }
   if(canEdit()) openNew({titel:'',due:k}); else toast('An diesem Tag ist nichts offen'); }
@@ -95,21 +98,24 @@ function goWho(){ if(window.__PI_SYNC){ location.href='/anmelden?z='+encodeURICo
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-v]'); if(!b||b.disabled) return; const ds=b.dataset;
-  if(ds.v){ view=ds.v; curList=null; laterAll=false; if(sheet) closeSheet(true); try{ localStorage.setItem('aufg_view2',view); }catch(_){} render(); return scrollTo(0,0); }
+  if(ds.v){ view=ds.v; curList=null; laterAll=false; if(sheet) closeSheet(true); if(view!=='admin') try{ localStorage.setItem('aufg_view2',view); }catch(_){}   // die Admin-Ansicht öffnet nie von selbst
+    render(); return scrollTo(0,0); }
   if(ds.new||ds.qadd){ openNew(); return; }
-  if(ds.wen){ wen=ds.wen; return render(); }
+  if(ds.wen){ wen=ds.wen; laterAll=false; return render(); }
+  if(ds.adm){ adm=ds.adm; laterAll=false; return render(); }
+  if(ds.gelesen){ newsForMe().forEach(t=>{ SEEN[t.id]=Date.now(); }); seenSave(); newsAll=false; pushSum(); return render(); }
   if(ds.day) return scrollToDay(ds.day);
-  if(ds.news){ newsOpen=!newsOpen; return render(); }
+  if(ds.news){ newsAll=true; return render(); }
   if(ds.more){ laterAll=true; return render(); }
   if(ds.moreDone){ doneN+=100; return render(); }
   if(ds.list!=null){ curList=ds.list||null; laterAll=false; render(); return scrollTo(0,0); }
   if(ds.ladd2){ const n=prompt('Name der neuen Liste:',''); if(n&&n.trim()){ const l=put('lists',{id:uid('l'),name:n.trim(),farbe:LCOL[lists().length%LCOL.length]}); save(); curList=l.id; render(); } return; }
   if(ds.done){ const t=D.tasks[ds.done]; if(!t) return; if(sheet&&sheet.id===t.id){ sheet.dirty=false; closeSheet(true); } if(t.status==='erledigt') return reopen(t); if(!canTick(t)) return; return complete(t); }
   if(ds.open){ return openTask(ds.open,!!ds.ask); }
-  if(ds.acc){ const t=D.tasks[ds.acc], dIn=$('wd_'+t.id); if(dIn&&dIn.value) t.due=dIn.value; if(sheet&&sheet.id===t.id){ readForm(); t.due=sheet.t.due; }
-    t.status='offen'; put('tasks',t); note(t.id,'hat angenommen'+(t.due?' (bis '+fDue(t.due)+')':''),true); save(); if(sheet){ sheet.dirty=false; closeSheet(true); } render(); return toast('Angenommen'); }
-  if(ds.rej){ const t=D.tasks[ds.rej], g=prompt(`„${t.titel}“ ablehnen – kurzer Grund für ${pName(t.von)} (optional):`,''); if(g===null) return;
-    t.status='abgelehnt'; t.grund=g.trim(); put('tasks',t); note(t.id,'hat abgelehnt'+(t.grund?': '+t.grund:''),true); save(); if(sheet){ sheet.dirty=false; closeSheet(true); } render(); return toast('Abgelehnt'); }
+  if(ds.acc){ const t=D.tasks[ds.acc], dIn=$('wd_'+ds.acc); if(!t||t.fuer!==me) return; if(sheet&&sheet.id===t.id){ readForm(); t.due=sheet.t.due; } else if(dIn) t.due=dIn.value||null;
+    annehmen(t); if(sheet){ sheet.dirty=false; closeSheet(true); } render(); return toast('Angenommen – '+pName(t.von)+' bekommt Bescheid'); }
+  if(ds.rej){ const t=D.tasks[ds.rej]; if(!t||t.fuer!==me) return; const g=prompt(`„${t.titel}“ ablehnen – kurzer Grund für ${pName(t.von)} (optional):`,''); if(g===null) return;
+    ablehnen(t,g.trim()); if(sheet){ sheet.dirty=false; closeSheet(true); } render(); return toast('Abgelehnt – '+pName(t.von)+' bekommt Bescheid'); }
   if(ds.close) return closeSheet();
   if(ds.who) return goWho();
   if(ds.me){ me=ds.me; try{ localStorage.setItem('pd_person',me); }catch(_){} seenLoad(); wen='me'; sheet=null; $('ov').classList.remove('show'); render(); return toast('Hallo '+pName(me)); }
@@ -118,12 +124,10 @@ document.addEventListener('click',e=>{
   if(s.m==='task'){ const t=s.t;
     if(ds.dq){ readForm(); t.due=ds.dq==='x'?null:ds.dq; if(ds.dq==='x'){ t.zeit=null; t.art='bis'; } s.dirty=true; return drawSheet(); }
     if(ds.prio!=null){ readForm(); t.prio=+ds.prio; s.dirty=true; return drawSheet(); }
-    if(ds.fuer){ readForm(); t.fuer=ds.fuer; if(t.wdh&&t.wdh.rot&&t.wdh.rot.length&&!t.wdh.rot.includes(t.fuer)) t.wdh.rot.unshift(t.fuer);
-      if(!privOk(t)) t.privat=false; else if(s.isNew) t.privat=true;   // für jemand anderen → nie privat; zurück an sich selbst → wieder privat
-      s.dirty=true; return drawSheet(); }
+    if(ds.fuer){ readForm(); t.fuer=ds.fuer; if(t.wdh&&t.wdh.rot&&t.wdh.rot.length&&!t.wdh.rot.includes(t.fuer)) t.wdh.rot.unshift(t.fuer); s.dirty=true; return drawSheet(); }
     if(ds.lis!=null){ readForm(); t.liste=ds.lis||null; s.dirty=true; return drawSheet(); }
     if(ds.lisnew){ const n=prompt('Name der neuen Liste:',''); if(n&&n.trim()){ readForm(); const l=put('lists',{id:uid('l'),name:n.trim(),farbe:LCOL[lists().length%LCOL.length]}); save(); t.liste=l.id; s.dirty=true; drawSheet(); } return; }
-    if(ds.rot){ readForm(); const a=t.wdh.rot=t.wdh.rot||[]; a.includes(ds.rot)?a.splice(a.indexOf(ds.rot),1):a.push(ds.rot); if(a.length&&!a.includes(t.fuer)) a.unshift(t.fuer); if(!privOk(t)) t.privat=false; s.dirty=true; return drawSheet(); }
+    if(ds.rot){ readForm(); const a=t.wdh.rot=t.wdh.rot||[]; a.includes(ds.rot)?a.splice(a.indexOf(ds.rot),1):a.push(ds.rot); if(a.length&&!a.includes(t.fuer)) a.unshift(t.fuer); s.dirty=true; return drawSheet(); }
     if(ds.cli!=null){ readForm(); const c=t.check[+ds.cli]; c.ok=!c.ok;
       const lt=liveTask(); if(lt&&lt.check&&lt.check[+ds.cli]&&lt.check[+ds.cli].t===c.t){ lt.check[+ds.cli].ok=c.ok; put('tasks',lt); save(); } else s.dirty=true; return drawSheet(); }
     if(ds.clx!=null){ readForm(); t.check.splice(+ds.clx,1); s.dirty=true; return drawSheet(); }
@@ -132,7 +136,7 @@ document.addEventListener('click',e=>{
     if(ds.tsave) return saveTask();
     if(ds.tdel){ if(!confirm(`„${t.titel}“ löschen?`)) return; rm('tasks',s.id); save(); s.dirty=false; closeSheet(true); return toast('Gelöscht'); }
     if(ds.arb){ const lt=liveTask(); lt.status=lt.status==='arbeit'?'offen':'arbeit'; put('tasks',lt); note(lt.id,lt.status==='arbeit'?'hat angefangen':'hat pausiert',true); save(); readForm(); s.t.status=lt.status; return drawSheet(); }
-    if(ds.reopen){ const lt=liveTask(); reopen(lt); s.t.status='offen'; return drawSheet(); }
+    if(ds.reopen){ const lt=liveTask(); reopen(lt); s.t.status=lt.status; return drawSheet(); }
   }
   if(s.m==='set'){
     if(ds.ladd){ const v=$('lNew').value.trim(); if(!v) return; put('lists',{id:uid('l'),name:v,farbe:LCOL[lists().length%LCOL.length]}); save(); return drawSheet(); }
@@ -175,11 +179,13 @@ $('ov').addEventListener('click',e=>{ if(e.target.id==='ov') closeSheet(); });
 
 /* ---------- Dashboard-Kachel (je Person) & Kalender-Abo (Admins) ---------- */
 const dueTs=t=>{ const d=kDate(t.due); if(t.zeit){ const [h,m]=t.zeit.split(':'); d.setHours(+h,+m); } else d.setHours(23,59); return d.getTime(); };
-function pushSum(){ if(!window.__PI_SYNC||!me) return; const td=today(), O=tasks().filter(t=>open(t)&&t.fuer===me).sort(sortT);
-  const s={v:1,savedAt:Date.now(),zaehler:{heute:O.filter(t=>t.due===td).length,ueberfaellig:O.filter(t=>t.due&&t.due<td).length,neu:wishesForMe().length+newsForMe().length},
-    zeilen:O.filter(t=>t.due||t.prio).slice(0,6).map(t=>{ const l=list(t.liste); return {id:t.id,ab:canTick(t)?1:undefined,t:t.titel,due:t.due?dueTs(t):undefined,sub:[t.von!==me?'von '+pName(t.von):'',l?l.name:'',pr(t)?PRIO[pr(t)].toLowerCase():''].filter(Boolean).join(' · ')||undefined,ton:t.due&&t.due<td||pr(t)>=3?'bad':pr(t)?'warn':''}; }),
+function sumObj(){ const td=today(), W=wishesForMe(), N=newsForMe().map(t=>({t,g:lastNews(t)})).filter(x=>x.g).sort((a,b)=>b.g.ts-a.g.ts), O=tasks().filter(t=>open(t)&&t.fuer===me).sort(sortT);
+  return {v:1,savedAt:Date.now(),zaehler:{heute:O.filter(t=>t.due===td).length,ueberfaellig:O.filter(t=>t.due&&t.due<td).length,neu:W.length+N.length},
+    zeilen:[...W.slice(0,1).map(t=>({t:'Anfrage: '+t.titel,sub:'von '+pName(t.von)+(W.length>1?' · +'+(W.length-1):''),ton:'warn'})),...N.slice(0,1).map(({t,g})=>({t:newsTxt(g),sub:t.titel}))].concat(O.filter(t=>t.due||t.prio).slice(0,6).map(t=>{ const l=list(t.liste); return {id:t.id,ab:canTick(t)?1:undefined,t:t.titel,due:t.due?dueTs(t):undefined,sub:[t.von!==me?'von '+pName(t.von):'',l?l.name:'',pr(t)?PRIO[pr(t)].toLowerCase():''].filter(Boolean).join(' · ')||undefined,ton:t.due&&t.due<td||pr(t)>=3?'bad':pr(t)?'warn':''}; })),
     termine:O.filter(t=>t.due&&t.due>=kAdd(td,-1)).slice(0,80).map(t=>({id:t.id,ab:canTick(t)?1:undefined,t:t.titel,datum:t.due,due:dueTs(t),ton:pr(t)>=3?'bad':pr(t)?'warn':''})),
-    leer:'Für dich ist nichts offen'};
+    leer:'Für dich ist nichts offen'}; }
+window.__dashSum=()=>D&&me?sumObj():null;   // das Dashboard holt sich die Kachel neu, damit Antworten anderer ohne Öffnen ankommen
+function pushSum(){ if(!window.__PI_SYNC||!me) return; const s=sumObj();
   fetch('/api/sum_aufgaben',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(s)}).catch(()=>{}); }
 /* Dashboard: Aufgabe auf der Kachel abhaken. Das Dashboard lädt diese Seite unsichtbar und ruft __dashAct auf –
    so gelten dieselben Regeln wie hier (Wiederholung, Abwechseln, Verlauf, Rechte). */
@@ -204,7 +210,7 @@ function icsText(name,L){ const e=v=>String(v||'').replace(/\\/g,'\\\\').replace
     X.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(t.titel),'TRIGGER:'+(t.zeit?'-PT30M':'PT9H'),'END:VALARM','END:VEVENT'); });
   X.push('END:VCALENDAR'); return X.map(fold).join('\r\n')+'\r\n'; }
 let lastIcs={};
-/* Kalender-Abos: private Aufgaben nur im eigenen Kalender, nie in „Alle Aufgaben“ (die Adressen sind im Heimnetz ohne Anmeldung abrufbar) */
+/* Kalender-Abos: ältere private Aufgaben nur im eigenen Kalender, nie in „Alle Aufgaben“ (die Adressen sind im Heimnetz ohne Anmeldung abrufbar) */
 function pushIcs(){ if(!window.__PI_SYNC||!isAdmin()) return; const O=tasks().filter(t=>open(t)&&t.due).sort(sortT);
   [['aufgaben','Aufgaben',O.filter(t=>!isPriv(t))],...PL.map(p=>['aufgaben-'+p.id,'Aufgaben '+p.name,O.filter(t=>t.fuer===p.id&&(!isPriv(t)||p.id===me))])].forEach(([f,n,L])=>{
     const body=icsText(n,L), sig=body.replace(/DTSTAMP:\d+T\d+Z?/g,''); if(lastIcs[f]===sig) return; lastIcs[f]=sig;

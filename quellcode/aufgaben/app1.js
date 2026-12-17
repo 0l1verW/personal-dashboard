@@ -15,7 +15,7 @@ const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samst
 const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const AUFW=[5,15,30,60,120];
 const PRIO=['Normal','Wichtig','Sehr wichtig','Dringend'], pr=t=>Math.max(0,Math.min(3,+(t&&t.prio)||0));
-const STAT={neu:'Wunsch',offen:'offen',arbeit:'in Arbeit',erledigt:'erledigt',abgelehnt:'abgelehnt'};
+const STAT={neu:'Anfrage',offen:'offen',arbeit:'in Arbeit',erledigt:'erledigt',abgelehnt:'abgelehnt'};
 const LCOL=['#E0673A','#2C7BD6','#16A85A','#B4567F','#D99318','#6B7FD7','#2E9BB5','#7D8597'];
 const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
 
@@ -45,14 +45,13 @@ const person=id=>PL.find(p=>p.id===id)||(id?{id,name:id,farbe:'#7D8597'}:null);
 const owner=()=>PL.find(p=>p.owner)||PL[0];
 const isAdmin=()=>!ROLE||!!ROLE.admin;
 const canEdit=()=>!ROLE||(ROLE.tools&&ROLE.tools[APP]==='edit');
-const seesAll=()=>!ROLE||ROLE.sicht==='alle';
 const admins=()=>ROLE?(ROLE.admins||[]):[owner().id];
 const mayEdit=t=>canEdit()&&(isAdmin()||!t||t.von===me||t.erstVon===me);   // Felder ändern, löschen
 const canTick=t=>canEdit()&&t.status!=='neu'&&t.status!=='abgelehnt';      // abhaken, Checkliste, Status
 const pName=id=>{ const p=person(id); return p?p.name:'–'; };
 const av=(id,cls)=>{ const p=person(id); return p?`<span class="av${cls?' '+cls:''}" style="background:${esc(p.farbe||'#7D8597')}" title="${esc(p.name)}" aria-hidden="true">${esc((p.name||'?').charAt(0).toUpperCase())}</span>`:''; };
-/* Privat: Aufgabe sieht nur die Person, die sie für sich selbst eingetragen hat – auch kein Admin. Geht nur, wenn sie für sie
-   selbst ist und nicht abwechselnd mit anderen. Der Pi filtert (server.py hidden()); hier nur Anzeige und Standardwert. */
+/* Private Aufgaben gibt es nicht mehr: Admins sehen alles. Ältere, die jemand als privat eingetragen hatte (Feld privat), bleiben für
+   andere verborgen, bis die Person sie selbst freigibt. Der Pi filtert (server.py hidden()); hier nur die Anzeige. */
 const privOk=t=>!!t&&!!t.von&&(!t.fuer||t.fuer===t.von)&&!(((t.wdh||{}).rot)||[]).some(p=>p!==t.von);
 const isPriv=t=>!!(t&&t.privat)&&privOk(t);
 function loadPersons(){ if(location.protocol==='file:') return;
@@ -60,7 +59,7 @@ function loadPersons(){ if(location.protocol==='file:') return;
 
 /* ---------- Zustand ---------- */
 const DEFSET=()=>({upd:0,dring:2});
-let D, view='anstehend', sheet=null, qa='', wen='me', curList=null, doneN=60, laterAll=false, newsOpen=false;
+let D, view='anstehend', sheet=null, qa='', wen='me', adm='alle', curList=null, doneN=60, laterAll=false, newsAll=false;   // wen: me = für mich, von = von mir vergeben · adm: Person in der Admin-Ansicht
 function normalize(x){
   x=x&&typeof x==='object'&&!Array.isArray(x)?x:{};
   ['tasks','lists','log'].forEach(c=>{ if(!x[c]||typeof x[c]!=='object'||Array.isArray(x[c])) x[c]={}; });
@@ -91,8 +90,11 @@ function isNewFor(t){ if(!me||(t.von!==me&&t.fuer!==me)) return false; const s=S
 const open=t=>t.status==='offen'||t.status==='arbeit';
 const tasks=()=>live('tasks');
 const wishesForMe=()=>tasks().filter(t=>t.status==='neu'&&t.fuer===me);
-const newsForMe=()=>tasks().filter(t=>t.status!=='neu'&&isNewFor(t));
-function inFilter(t){ if(wen==='alle') return true; if(wen==='me') return t.fuer===me; if(wen==='von') return t.von===me&&t.fuer!==me; return t.fuer===wen; }
+const mine=t=>t.fuer===me, given=t=>t.von===me&&t.fuer!==me;
+/* Neuigkeiten: angenommen, abgelehnt, erledigt, geändert, kommentiert – bei meinen und bei vergebenen Aufgaben */
+const newsForMe=()=>tasks().filter(t=>(t.status!=='neu'||t.fuer!==me)&&isNewFor(t));
+const lastNews=t=>{ const s=SEEN[t.id]||SEEN._0||0, L=logOf(t.id).filter(g=>g.wer!==me&&g.ts>s); return L.find(g=>g.sys&&/^hat (angenommen|abgelehnt)/.test(g.t)&&t.status!=='erledigt')||L[L.length-1]; };
+const newsTxt=g=>pName(g.wer)+(g.sys?' '+g.t:': „'+g.t+'“');
 const isOver=t=>open(t)&&t.due&&(t.due<today()||(t.due===today()&&t.zeit&&t.zeit<new Date().toTimeString().slice(0,5)));
 function sortT(a,b){ return (a.due||'9999').localeCompare(b.due||'9999')||pr(b)-pr(a)||(a.zeit||'99').localeCompare(b.zeit||'99')||a.erst-b.erst; }
 function nextDue(t){ const w=t.wdh; if(!w) return null; const n=Math.max(1,+w.n||1), td=today();
@@ -109,11 +111,15 @@ function wdhText(w){ if(!w) return ''; const n=+w.n||1;
 function complete(t){ const was=JSON.parse(JSON.stringify(t)); let nx=null;
   t.status='erledigt'; t.erledigtVon=me; t.erledigtAm=Date.now(); put('tasks',t); note(t.id,'hat erledigt',true);
   if(t.wdh){ const k=nextDue(t), rot=t.wdh.rot||[], i=rot.indexOf(t.fuer);
-    nx=put('tasks',{...JSON.parse(JSON.stringify(t)),id:uid('t'),status:'offen',due:k,erledigtVon:null,erledigtAm:null,erst:Date.now(),
-      fuer:rot.length>1?rot[(i+1)%rot.length]:t.fuer,check:(t.check||[]).map(c=>({...c,ok:false}))}); }
+    const fuer=rot.length>1?rot[(i+1)%rot.length]:t.fuer, ok=fuer===t.von||fuer===t.fuer||fuer===me||(t.ja||[]).includes(fuer);   // wer noch nie zugesagt hat, wird gefragt
+    nx=put('tasks',{...JSON.parse(JSON.stringify(t)),id:uid('t'),status:ok?'offen':'neu',due:k,erledigtVon:null,erledigtAm:null,erst:Date.now(),fuer,
+      check:(t.check||[]).map(c=>({...c,ok:false}))}); }
   save(); render();
   toast(t.wdh?`Erledigt – nächstes Mal ${fDue(nx.due)}${nx.fuer!==t.fuer?' ('+pName(nx.fuer)+')':''}`:'Erledigt',()=>{ D.tasks[t.id]=was; put('tasks',D.tasks[t.id]); if(nx) rm('tasks',nx.id); note(t.id,'hat wieder geöffnet',true); save(); render(); }); }
-function reopen(t){ t.status='offen'; t.erledigtVon=null; t.erledigtAm=null; put('tasks',t); note(t.id,'hat wieder geöffnet',true); save(); render(); }
+function reopen(t){ const ask=t.status==='abgelehnt'&&t.fuer!==me; t.status=ask?'neu':'offen'; t.erledigtVon=null; t.erledigtAm=null; if(ask) t.grund=''; put('tasks',t); note(t.id,ask?'hat noch mal angefragt':'hat wieder geöffnet',true); save(); render(); }
+/* Anfrage beantworten – nur die Person, für die sie ist. ja = wer schon zugesagt hat (zählt beim Abwechseln) */
+function annehmen(t){ t.status='offen'; t.grund=''; t.ja=[...new Set([...(t.ja||[]),me])]; put('tasks',t); note(t.id,'hat angenommen'+(t.due?' (bis '+fDue(t.due)+')':''),true); markSeen(t.id); save(); }
+function ablehnen(t,grund){ t.status='abgelehnt'; t.grund=grund; put('tasks',t); note(t.id,'hat abgelehnt'+(grund?': '+grund:''),true); markSeen(t.id); save(); }
 
 /* ---------- Schnelleingabe (Deutsch) ---------- */
 const WDN={montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6,sonntag:0,mo:1,di:2,mi:3,do:4,fr:5,sa:6,so:0};
@@ -154,13 +160,12 @@ function chips(r){ const c=[];
   if(r.wdh) c.push(`<span class="pc">↻ ${esc(wdhText(r.wdh))}</span>`);
   if(r.prio) c.push(`<span class="pc pr${pr(r)}">${PRIO[pr(r)].toLowerCase()}</span>`);
   if(r.liste) c.push(`<span class="pc">${esc(list(r.liste).name)}</span>`); else if(r.neueListe) c.push(`<span class="pc">neue Liste „${esc(r.neueListe)}“</span>`);
-  if(r.fuer) c.push(`<span class="pc">für ${esc(pName(r.fuer))}${wishRule(r.fuer)?' (als Wunsch)':''}</span>`);
+  if(r.fuer) c.push(`<span class="pc">für ${esc(pName(r.fuer))}${askRule(r.fuer)?' (Anfrage)':''}</span>`);
   return c.join(''); }
-/* Wunsch: wer kein Admin ist und etwas für einen Admin einträgt, schickt es als Wunsch – der Admin nimmt an oder lehnt ab. */
-const wishRule=fuer=>!isAdmin()&&fuer&&fuer!==me&&admins().includes(fuer);
-function newTask(r){ const fuer=r.fuer||(wen!=='me'&&wen!=='alle'&&wen!=='von'&&seesAll()?wen:me);
+/* Wer jemand anderem eine Aufgabe gibt, schickt eine Anfrage – die Person nimmt an oder lehnt ab. Gilt für alle, auch Admins. */
+const askRule=fuer=>!!fuer&&fuer!==me;
+function newTask(r){ const fuer=r.fuer||(view==='anstehend'&&wen==='von'?null:me);   // unter „Vergeben“ muss man die Person wählen
   if(r.neueListe){ const l=put('lists',{id:uid('l'),name:r.neueListe.charAt(0).toUpperCase()+r.neueListe.slice(1),farbe:LCOL[lists().length%LCOL.length]}); r.liste=l.id; }
   const t={id:uid('t'),titel:r.titel||'',notiz:r.notiz||'',von:me,fuer,due:r.due||null,zeit:r.zeit||null,art:r.art||'bis',prio:r.prio||0,liste:r.liste||(view==='listen'&&curList&&curList!=='-'?curList:null),aufwand:r.aufwand||null,
-    wdh:r.wdh||null,check:r.check||[],status:wishRule(fuer)?'neu':'offen',erst:Date.now(),erstVon:me};
-  t.privat=privOk(t);   // für sich selbst eingetragen → standardmäßig privat (Entscheidung Grill-Runde, Abschnitt 5)
+    wdh:r.wdh||null,check:r.check||[],status:askRule(fuer)?'neu':'offen',erst:Date.now(),erstVon:me};
   return t; }

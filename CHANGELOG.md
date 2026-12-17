@@ -34,6 +34,8 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 - Startseite: frischt den Browser-Zwischenspeicher für `www/shared/` bei jedem Öffnen auf, damit Änderungen daran sofort wirken.
 - Kurzinfo `sum_<id>`: neues optionales Feld `ex` mit Werten für die Kacheln (in `www/shared/shell.js` gerechnet).
 - Semesterplaner: Linien-Symbole statt Emoji.
+- Aufgaben: Jede Person sieht nur noch, was für sie ist („Für mich“) oder was sie vergeben hat („Vergeben“). Aufgaben für andere sind immer Anfragen, die angenommen oder abgelehnt werden; die Antwort erscheint unter „Neuigkeiten“ und auf der Kachel. Admins haben einen eigenen Reiter mit allen Aufgaben. Die Einstellung „sieht alle“ entfällt.
+- Aufgaben: Neue private Aufgaben gibt es nicht mehr, Admins können alle neuen Aufgaben sehen. Ältere private bleiben verborgen, bis die Person sie freigibt.
 - Aufgaben: Die App öffnet immer mit „Für mich“; der Personen-Filter wird nicht mehr dauerhaft gemerkt. Neue Aufgaben sind damit für einen selbst vorausgewählt, „mich“ steht in der Auswahl vorn.
 - Einkaufsliste: Der Kalender mit den Abholterminen aktualisiert sich von jedem Gerät, das die Liste bearbeiten darf, nicht mehr nur von Admin-Geräten.
 - Tageskopien: Beim Aufräumen zählen die Kopien eigener Daten je Person (`tool__person`) nicht mehr zu den Kopien des gemeinsamen Tools – vorher blieben dadurch weniger als 60 Tage übrig.

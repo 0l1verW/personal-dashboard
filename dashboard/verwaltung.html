@@ -69,7 +69,7 @@ h1{font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;letter-spacing:-.
 <main>
   <header><a class="back" href="/">← Dashboard</a><h1>Familie &amp; Rechte</h1></header>
   <p class="intro">Hier legst du fest, wer welches Tool sehen oder bearbeiten darf. Admins dürfen alles und diese Seite öffnen – dafür brauchen sie eine PIN oder ein Passwort. Ohne PIN kann jede Person auf jedem Gerät ausgewählt werden.</p>
-  <p class="intro"><b>Daten: Eigene (leer)</b> – das Tool startet für diese Person leer und speichert getrennt von deinen Daten. Ihr Dashboard zeigt dann ihre eigene Kachel. Ihre eigenen Daten sieht sonst niemand, auch kein Admin. Stellst du zurück auf „Gemeinsam“, bleiben ihre Daten auf dem Pi liegen und sind beim nächsten Umschalten wieder da. Aufgaben sind immer gemeinsam; was jemand nur für sich selbst einträgt, ist dort privat.</p>
+  <p class="intro"><b>Daten: Eigene (leer)</b> – das Tool startet für diese Person leer und speichert getrennt von deinen Daten. Ihr Dashboard zeigt dann ihre eigene Kachel. Ihre eigenen Daten sieht sonst niemand, auch kein Admin. Stellst du zurück auf „Gemeinsam“, bleiben ihre Daten auf dem Pi liegen und sind beim nächsten Umschalten wieder da. Bei den Aufgaben sieht jede Person nur, was für sie ist oder was sie vergeben hat. Admins sehen alle Aufgaben.</p>
   <div id="list"></div>
   <button class="btn" id="add" style="align-self:flex-start">+ Person</button>
 </main>
@@ -111,7 +111,6 @@ function draw(){ var oid=R.ownerId;
     // Rechte
     h+='<div class="rt">'+R.apps.map(function(a){ var v=adm?'edit':(r.tools[a.id]||'none');
       var row='<div class="rr"><span class="an"><i class="dot" style="background:'+esc(a.farbe||'#7D8597')+'"></i>'+esc(a.titel)+'</span>'+seg(p.id+'|'+a.id,v,[['none','Kein'],['view','Sehen'],['edit','Bearbeiten']],adm)+'</div>';
-      if(a.proPerson&&v!=='none') row+='<div class="rr sub"><span class="an">sieht</span>'+seg(p.id+'|sicht',adm?'alle':r.sicht,[['eigene','Nur eigene'],['alle','Alle']],adm)+'</div>';
       if(!a.proPerson&&!own&&v!=='none') row+='<div class="rr sub"><span class="an">Daten</span>'+seg(p.id+'|eigen|'+a.id,r.eigen.indexOf(a.id)>=0?'eigen':'gem',[['gem','Gemeinsam'],['eigen','Eigene (leer)']],false,'dt')+'</div>';
       return row; }).join('')+'</div>';
     return h+'</section>'; }).join('');
