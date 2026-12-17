@@ -37,7 +37,7 @@ h1{font-family:var(--disp);font-size:24px;letter-spacing:-.4px;line-height:1.1}
 .ibtn:hover,.who:hover{border-color:var(--accent)}
 .av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:700;font-size:11.5px;flex:none}
 .av.s{width:20px;height:20px;font-size:10px}
-@media(max-width:560px){.who .nm{display:none}h1{font-size:21px}.glyph{width:36px;height:36px}#themeBtn{display:none}.pc.hint{display:none}.pv{min-height:0}}
+@media(max-width:560px){.who .nm{display:none}h1{font-size:21px}.glyph{width:36px;height:36px}#themeBtn{display:none}}
 .qa .sh{display:none}
 @media(max-width:560px){.qa .lg{display:none}.qa .sh{display:inline;font-size:18px;line-height:1}.qa .btn{min-width:42px}}
 .brand>div{min-width:0}.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -59,7 +59,7 @@ h1{font-family:var(--disp);font-size:24px;letter-spacing:-.4px;line-height:1.1}
 .qa:focus-within{border-color:var(--accent)}
 .qa .plus{width:20px;height:20px;color:var(--accent);flex:none}
 .qa input{flex:1;min-width:0;border:0;background:none;font-size:16px;padding:9px 0;outline:none}
-.pv{display:flex;flex-wrap:wrap;gap:6px;margin:8px 2px 0;min-height:24px}
+.pv{display:flex;flex-wrap:wrap;gap:6px;margin:8px 4px 0}.pv:has(.hint){display:none}.qa:focus-within+.pv{display:flex}
 .pc{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
 .pc.hint{background:none;color:var(--faint);font-weight:500;padding:3px 0}
 
@@ -77,16 +77,6 @@ h1{font-family:var(--disp);font-size:24px;letter-spacing:-.4px;line-height:1.1}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:5px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);font-weight:600;font-size:13.5px;color:var(--muted);white-space:nowrap}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 .chip .av{width:20px;height:20px;font-size:10px}
-
-/* 7-Tage-Leiste */
-.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0 4px}
-.wd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 9px;border-radius:14px;border:1px solid var(--border);background:var(--surface);font-size:11.5px;color:var(--muted);font-weight:600;min-width:0}
-.wd b{font-family:var(--mono);font-size:16px;color:var(--ink)}
-.wd .n{min-width:20px;height:20px;border-radius:10px;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px;background:var(--surface-3);color:var(--muted)}
-.wd .n.z{background:none;color:transparent}
-.wd.td{border-color:var(--accent);background:var(--accent-soft)}.wd.td .n:not(.z){background:var(--accent-fill);color:#fff}
-.wd.we{background:var(--surface-2)}
-.over{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13.5px;font-weight:600;color:var(--bad-ink)}
 
 /* Abschnitte & Zeilen */
 .sec{margin-top:18px}
@@ -136,22 +126,6 @@ h1{font-family:var(--disp);font-size:24px;letter-spacing:-.4px;line-height:1.1}
 .wn{font-size:13.5px;background:var(--surface-2);border-radius:10px;padding:8px 10px}
 .wa{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .wa .in{width:auto}
-.banner{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;margin-top:12px;font-size:14px}
-.banner b{flex:1}
-
-/* Listen */
-.lists{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:14px}
-.lc{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);min-height:96px;border-top:4px solid var(--lc)}
-.lc b{font-family:var(--disp);font-size:16px}
-.lc .c{font-size:13px;color:var(--muted)}
-.lc:hover{border-color:var(--lc)}
-.lhead{display:flex;align-items:center;gap:10px;margin-top:14px}
-.lhead h2{font-family:var(--disp);font-size:20px;flex:1}
-
-/* Erledigt-Statistik */
-.stats{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13.5px;color:var(--muted)}
-.stats span{display:inline-flex;align-items:center;gap:6px}.stats b{color:var(--ink);font-family:var(--mono)}
-
 /* Detailblatt */
 .ov{position:fixed;inset:0;z-index:50;background:rgba(10,13,20,.5);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px}
 .ov.show{display:flex}
@@ -208,15 +182,8 @@ textarea.in{resize:vertical;min-height:70px}
 @media (pointer:coarse){.in,.qa input{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
-/* PC: breiter, „Anstehend“ zweispaltig – links Eingabe, Wünsche, Filter, Woche; rechts die Zeitleiste */
-@media(min-width:1024px){
-  .app{max-width:1080px}
-  .nav{width:fit-content}.nav button{flex:none;padding:0 18px}
-  .cols{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;align-items:start}
-  .side .wa .btn{min-height:38px}
-  .side .week{gap:5px}.side .wd b{font-size:15px}
-  .flow>.sec:first-child,.flow>.card:first-child{margin-top:0}
-  .lists{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+/* PC: eine ruhige Spalte, Reiter oben */
+@media(min-width:1024px){.nav{width:fit-content}.nav button{flex:none;padding:0 18px}}
 /* Runde 7: private Aufgaben */
 .tm .lk{color:var(--muted);font-weight:600}
 .pnote{font-size:12.5px;color:var(--muted);margin-left:54px;margin-top:-2px}
@@ -230,3 +197,11 @@ textarea.in{resize:vertical;min-height:70px}
 .hinw{font-size:12.5px;color:var(--muted);line-height:1.5}
 @media (pointer:coarse){.nav button{min-height:44px}}
 @media (pointer:coarse) and (max-width:640px){.nav button{min-height:52px}}
+
+/* Layout 17.12.2026: jeder Reiter gleich aufgebaut – Eingabe, was eine Antwort braucht, Listenfilter, Aufgaben */
+.chips.lf,.chips.pf{margin:16px -12px 0;padding:2px 12px}.chips.pf{margin-top:2px}.chips.pf+.lf{margin-top:8px}
+@media(min-width:641px){.chips.lf,.chips.pf{flex-wrap:wrap;margin-left:0;margin-right:0;padding:2px 0}}
+@media (pointer:coarse){.chip{min-height:44px;padding:5px 14px}}
+.chip .cn{margin-left:1px}
+.wa .btn.ghost{color:var(--muted)}.wd1{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);margin-left:auto}
+.leer{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:44px 16px;color:var(--muted);font-size:14px}.leer b{font-family:var(--disp);font-size:17px;font-weight:600;color:var(--ink)}

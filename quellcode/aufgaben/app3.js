@@ -29,7 +29,7 @@ function drawSheet(){ const s=sheet, d=$('dlg'); if(!s) return;
         <div class="fl"><input class="in" type="date" id="tDue" value="${t.due||''}" aria-label="Datum"${dis}><input class="in" type="time" id="tZeit" value="${t.zeit||''}" aria-label="Uhrzeit (optional)"${dis} style="max-width:140px"></div>
         ${t.due?`<label class="sw"><input type="checkbox" id="tArt"${t.art==='am'?' checked':''}${dis}> Fester Termin (genau an diesem Tag, nicht „bis“)</label>`:''}</div>
       <div class="fs"><span class="lt">Für</span><div class="fl">${[...PL].sort((a,b)=>(b.id===me)-(a.id===me)).map(p=>`<button class="opt" data-fuer="${esc(p.id)}" aria-pressed="${t.fuer===p.id}"${dis}>${av(p.id)}${esc(p.id===me?'mich':p.name)}</button>`).join('')}</div>
-        ${ed&&askRule(t.fuer)&&(s.isNew||t.fuer!==D.tasks[s.id].fuer)?`<p class="note">${esc(pName(t.fuer))} bekommt eine <b>Anfrage</b> und kann annehmen oder ablehnen. Du siehst die Antwort unter „Neuigkeiten“.</p>`:''}
+        ${ed&&askRule(t.fuer)&&(s.isNew||t.fuer!==D.tasks[s.id].fuer)?`<p class="note">${esc(pName(t.fuer))} bekommt eine <b>Anfrage</b> und kann annehmen oder ablehnen. Du siehst die Antwort unter „Von mir“.</p>`:''}
         ${s.isNew&&t.fuer===me&&admins().some(a=>a!==me)?'<p class="hinw">Admins können auch deine eigenen Aufgaben sehen.</p>':''}
         ${altPriv?`<label class="sw"><input type="checkbox" id="tPriv"${t.privat?' checked':''}> Nur für mich sichtbar</label><p class="hinw">Private Aufgaben gibt es nicht mehr. Diese ältere bleibt verborgen, bis du den Haken entfernst – danach sehen Admins sie auch.</p>`:''}</div>
       <div class="fs"><span class="lt">Liste</span><div class="fl"><button class="opt" data-lis="" aria-pressed="${!list(t.liste)}"${dis}>keine</button>${lists().map(l=>`<button class="opt" data-lis="${l.id}" aria-pressed="${t.liste===l.id}"${dis}><i class="dot" style="background:${esc(l.farbe)}"></i>${esc(l.name)}</button>`).join('')}${ed?'<button class="opt" data-lisnew="1">+ neu</button>':''}</div></div>
@@ -91,25 +91,19 @@ function saveTask(){ readForm(); const s=sheet, t=s.t; if(!t.titel){ toast('Bitt
     put('tasks',t); if(ch.length) note(t.id,'hat '+ch.join(', ')+' geändert',true); }
   save(); sheet.dirty=false; closeSheet(true); toast(s.isNew?(t.status==='neu'?`Anfrage an ${pName(t.fuer)} geschickt`:'Eingetragen'):'Gespeichert'); }
 const liveTask=()=>sheet&&sheet.id?D.tasks[sheet.id]:null;
-function scrollToDay(k){ const el=$('d-'+k); if(el){ el.scrollIntoView({behavior:'smooth',block:'start'}); return; }
-  if(canEdit()) openNew({titel:'',due:k}); else toast('An diesem Tag ist nichts offen'); }
 function goWho(){ if(window.__PI_SYNC){ location.href='/anmelden?z='+encodeURIComponent(location.pathname); return; } sheet={m:'who'}; drawSheet(); show(); }
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-v]'); if(!b||b.disabled) return; const ds=b.dataset;
-  if(ds.v){ view=ds.v; curList=null; laterAll=false; if(sheet) closeSheet(true); if(view!=='admin') try{ localStorage.setItem('aufg_view2',view); }catch(_){}   // die Admin-Ansicht öffnet nie von selbst
-    render(); return scrollTo(0,0); }
+  if(ds.v){ view=ds.v; laterAll=false; newsAll=false; if(sheet) closeSheet(true); render(); return scrollTo(0,0); }
   if(ds.new||ds.qadd){ openNew(); return; }
-  if(ds.wen){ wen=ds.wen; laterAll=false; return render(); }
   if(ds.adm){ adm=ds.adm; laterAll=false; return render(); }
-  if(ds.gelesen){ newsForMe().forEach(t=>{ SEEN[t.id]=Date.now(); }); seenSave(); newsAll=false; pushSum(); return render(); }
-  if(ds.day) return scrollToDay(ds.day);
+  if(ds.gelesen){ news(t=>mine(t)===(view==='me')).forEach(t=>{ SEEN[t.id]=Date.now(); }); seenSave(); newsAll=false; pushSum(); return render(); }
   if(ds.news){ newsAll=true; return render(); }
   if(ds.more){ laterAll=true; return render(); }
   if(ds.moreDone){ doneN+=100; return render(); }
-  if(ds.list!=null){ curList=ds.list||null; laterAll=false; render(); return scrollTo(0,0); }
-  if(ds.ladd2){ const n=prompt('Name der neuen Liste:',''); if(n&&n.trim()){ const l=put('lists',{id:uid('l'),name:n.trim(),farbe:LCOL[lists().length%LCOL.length]}); save(); curList=l.id; render(); } return; }
+  if(ds.list!=null){ const x=document.querySelector('.lf'), sl=x?x.scrollLeft:0; curList=ds.list||null; laterAll=false; render(); const y=document.querySelector('.lf'); if(y) y.scrollLeft=sl; return; }
   if(ds.done){ const t=D.tasks[ds.done]; if(!t) return; if(sheet&&sheet.id===t.id){ sheet.dirty=false; closeSheet(true); } if(t.status==='erledigt') return reopen(t); if(!canTick(t)) return; return complete(t); }
   if(ds.open){ return openTask(ds.open,!!ds.ask); }
   if(ds.acc){ const t=D.tasks[ds.acc], dIn=$('wd_'+ds.acc); if(!t||t.fuer!==me) return; if(sheet&&sheet.id===t.id){ readForm(); t.due=sheet.t.due; } else if(dIn) t.due=dIn.value||null;
@@ -118,7 +112,7 @@ document.addEventListener('click',e=>{
     ablehnen(t,g.trim()); if(sheet){ sheet.dirty=false; closeSheet(true); } render(); return toast('Abgelehnt – '+pName(t.von)+' bekommt Bescheid'); }
   if(ds.close) return closeSheet();
   if(ds.who) return goWho();
-  if(ds.me){ me=ds.me; try{ localStorage.setItem('pd_person',me); }catch(_){} seenLoad(); wen='me'; sheet=null; $('ov').classList.remove('show'); render(); return toast('Hallo '+pName(me)); }
+  if(ds.me){ me=ds.me; try{ localStorage.setItem('pd_person',me); }catch(_){} seenLoad(); view='me'; curList=null; sheet=null; $('ov').classList.remove('show'); render(); return toast('Hallo '+pName(me)); }
   if(!sheet) return;
   const s=sheet;
   if(s.m==='task'){ const t=s.t;
@@ -224,8 +218,7 @@ let toastT; function toast(m,undo){ const t=$('toast'); t.innerHTML=esc(m)+(undo
 function setTheme(th){ document.documentElement.setAttribute('data-theme',th); try{ localStorage.setItem('aufg_theme',th); }catch(e){} }
 
 (function init(){
-  try{ const th=localStorage.getItem('aufg_theme'); if(th) document.documentElement.setAttribute('data-theme',th); view=localStorage.getItem('aufg_view2')||'anstehend'; localStorage.removeItem('aufg_wen'); }catch(e){}   // Personen-Filter wird nicht gemerkt: die App öffnet immer mit „Für mich“
-  if(!['anstehend','listen','erledigt'].includes(view)) view='anstehend';
+  try{ const th=localStorage.getItem('aufg_theme'); if(th) document.documentElement.setAttribute('data-theme',th); localStorage.removeItem('aufg_wen'); localStorage.removeItem('aufg_view2'); }catch(e){}   // Reiter und Filter werden nicht gemerkt: die App öffnet immer mit „Für mich“, alle Listen
   load(); if(!me&&!ROLE) me=localStorage.getItem('pd_person')||(location.protocol==='file:'?owner().id:null);
   if(me) seenLoad(); else SEEN={_0:Date.now()};
   render(); setTimeout(()=>{ pushSum(); pushIcs(); },1500); loadPersons();
@@ -234,9 +227,9 @@ function setTheme(th){ document.documentElement.setAttribute('data-theme',th); t
   $('themeBtn').onclick=()=>{ const dark=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches); setTheme(dark?'light':'dark'); };
   $('setBtn').onclick=()=>{ sheet={m:'set'}; drawSheet(); show(); };
   $('whoBtn').onclick=goWho;
-  if(location.hash==='#neu'){ history.replaceState(null,'',location.pathname); view='anstehend'; render(); setTimeout(()=>{ const q=$('qa'); if(q) q.focus(); },100); }
+  if(location.hash==='#neu'){ history.replaceState(null,'',location.pathname); view='me'; render(); setTimeout(()=>{ const q=$('qa'); if(q) q.focus(); },100); }
   window.addEventListener('storage',e=>{ if(e.key!==KEY||!e.newValue) return; let x=null; try{ x=JSON.parse(e.newValue); }catch(_){} if(!x) return; D=normalize(x);
-    if(!sheet&&!(document.activeElement&&document.activeElement.id==='qa'&&qa)) render(); else { const b=$('inBadge'), n=wishesForMe().length+newsForMe().length; if(b){ b.hidden=!n; b.textContent=n; } } });
+    if(!sheet&&!(document.activeElement&&document.activeElement.id==='qa'&&qa)) render(); else badges(); });
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&!sheet) render(); });
   setInterval(()=>{ if(!sheet&&!(document.activeElement&&document.activeElement.matches('input,select,textarea'))) render(); },60e3);
 })();

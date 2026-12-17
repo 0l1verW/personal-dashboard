@@ -59,7 +59,7 @@ function loadPersons(){ if(location.protocol==='file:') return;
 
 /* ---------- Zustand ---------- */
 const DEFSET=()=>({upd:0,dring:2});
-let D, view='anstehend', sheet=null, qa='', wen='me', adm='alle', curList=null, doneN=60, laterAll=false, newsAll=false;   // wen: me = für mich, von = von mir vergeben · adm: Person in der Admin-Ansicht
+let D, view='me', sheet=null, qa='', adm='alle', curList=null, doneN=60, laterAll=false, newsAll=false;   // view: me = für mich · von = von mir vergeben · erledigt · admin. curList: Listenfilter für alle Reiter (null = alle, '-' = ohne Liste) · adm: Person in der Admin-Ansicht
 function normalize(x){
   x=x&&typeof x==='object'&&!Array.isArray(x)?x:{};
   ['tasks','lists','log'].forEach(c=>{ if(!x[c]||typeof x[c]!=='object'||Array.isArray(x[c])) x[c]={}; });
@@ -93,6 +93,7 @@ const wishesForMe=()=>tasks().filter(t=>t.status==='neu'&&t.fuer===me);
 const mine=t=>t.fuer===me, given=t=>t.von===me&&t.fuer!==me;
 /* Neuigkeiten: angenommen, abgelehnt, erledigt, geändert, kommentiert – bei meinen und bei vergebenen Aufgaben */
 const newsForMe=()=>tasks().filter(t=>(t.status!=='neu'||t.fuer!==me)&&isNewFor(t));
+const news=f=>newsForMe().filter(f);
 const lastNews=t=>{ const s=SEEN[t.id]||SEEN._0||0, L=logOf(t.id).filter(g=>g.wer!==me&&g.ts>s); return L.find(g=>g.sys&&/^hat (angenommen|abgelehnt)/.test(g.t)&&t.status!=='erledigt')||L[L.length-1]; };
 const newsTxt=g=>pName(g.wer)+(g.sys?' '+g.t:': „'+g.t+'“');
 const isOver=t=>open(t)&&t.due&&(t.due<today()||(t.due===today()&&t.zeit&&t.zeit<new Date().toTimeString().slice(0,5)));
@@ -164,8 +165,8 @@ function chips(r){ const c=[];
   return c.join(''); }
 /* Wer jemand anderem eine Aufgabe gibt, schickt eine Anfrage – die Person nimmt an oder lehnt ab. Gilt für alle, auch Admins. */
 const askRule=fuer=>!!fuer&&fuer!==me;
-function newTask(r){ const fuer=r.fuer||(view==='anstehend'&&wen==='von'?null:me);   // unter „Vergeben“ muss man die Person wählen
+function newTask(r){ const fuer=r.fuer||(view==='von'?null:me);   // unter „Von mir“ muss man die Person wählen
   if(r.neueListe){ const l=put('lists',{id:uid('l'),name:r.neueListe.charAt(0).toUpperCase()+r.neueListe.slice(1),farbe:LCOL[lists().length%LCOL.length]}); r.liste=l.id; }
-  const t={id:uid('t'),titel:r.titel||'',notiz:r.notiz||'',von:me,fuer,due:r.due||null,zeit:r.zeit||null,art:r.art||'bis',prio:r.prio||0,liste:r.liste||(view==='listen'&&curList&&curList!=='-'?curList:null),aufwand:r.aufwand||null,
+  const t={id:uid('t'),titel:r.titel||'',notiz:r.notiz||'',von:me,fuer,due:r.due||null,zeit:r.zeit||null,art:r.art||'bis',prio:r.prio||0,liste:r.liste||(list(curList)?curList:null),aufwand:r.aufwand||null,
     wdh:r.wdh||null,check:r.check||[],status:askRule(fuer)?'neu':'offen',erst:Date.now(),erstVon:me};
   return t; }
