@@ -532,6 +532,21 @@ details.relcal[open]>summary{margin-bottom:8px}
 .srcdot::after{content:'';position:absolute;left:6px;top:2px;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .lbl{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);font-weight:600}
 .relopts{align-items:start}
+
+/* Linien-Symbole (statt Emoji) */
+.ico{width:1.1em;height:1.1em;flex:none;vertical-align:-.17em;display:inline-block}
+.btn .ico{margin-right:6px;width:15px;height:15px;vertical-align:-3px}
+.x .ico,a.x .ico{width:16px;height:16px;margin:0;vertical-align:0}
+.tbtn .ico{width:14px;height:14px}.tbtn:not(.stop) .ico{margin-left:1px}
+.tmini .ico{width:13px;height:13px}
+.lk span .ico{width:12px;height:12px;vertical-align:-1px}
+.tml .tmi{display:inline-flex;color:var(--muted)}.tml .tmi .ico{width:16px;height:16px}
+.tcopy .ico{width:13px;height:13px;margin-right:2px}
+.notice .nic{display:inline-flex;flex:none;margin-top:1px}.notice .nic .ico{width:18px;height:18px}
+.notice.w .nic{color:var(--mid-ink)}.notice:not(.w) .nic{color:var(--accent)}
+.pgrp>h2>span:first-child{display:inline-flex;opacity:.75}.pgrp>h2 .ico{width:17px;height:17px}
+details.help>summary .ico{width:15px;height:15px}
+.tte .ico{width:11px;height:11px;vertical-align:-1.5px;margin-right:3px}
 </style>
 </head>
 <body>
@@ -779,35 +794,54 @@ function tickTimers(){ if(!D.timer) return; const ms=Date.now()-D.timer.s; docum
     if(!first&&(view==='heute'||view==='kurse')&&!document.querySelector('.ov.show')&&!(a&&a.matches&&a.matches('input,select,textarea'))) render(); } }
 function renderTimerBar(){ const el=$('tbar'); if(!el) return; const c=timerCourse();
   el.hidden=!c; if(!c) { el.innerHTML=''; return; }
-  el.innerHTML=`<div class="tbar" style="--c:${c.color}"><span class="tpulse"></span><span class="tbn"><b>${esc(c.short)}</b>${D.timer.sem!==D.cur?` <small>(${esc((D.semesters.find(x=>x.id===D.timer.sem)||{}).label||'')})</small>`:''}</span><span class="tbt" data-elapsed>${fmtClock(Date.now()-D.timer.s)}</span><button class="btn" data-tstop="1">■ Stopp</button></div>`; }
+  el.innerHTML=`<div class="tbar" style="--c:${c.color}"><span class="tpulse"></span><span class="tbn"><b>${esc(c.short)}</b>${D.timer.sem!==D.cur?` <small>(${esc((D.semesters.find(x=>x.id===D.timer.sem)||{}).label||'')})</small>`:''}</span><span class="tbt" data-elapsed>${fmtClock(Date.now()-D.timer.s)}</span><button class="btn" data-tstop="1">${I.stop}Stopp</button></div>`; }
 function lernCard(){ const now=new Date(), mon=monday(now).getTime(), tod=sod(now).getTime(), wks=semWeeks();
   const rows=CS().map(c=>({c,w:timeIn(c,mon),d:timeIn(c,tod),all:timeIn(c),soll:(+c.lp||0)*30*36e5/wks}));
   const mx=Math.max(1,...rows.map(r=>Math.max(r.w,r.soll))), wsum=rows.reduce((t,r)=>t+r.w,0);
   return `<div class="card lern"><h2>Lernzeit</h2><div class="cap">Diese Woche ${fmtH(wsum)} · Strich = Richtwert pro Woche (LP × 30 h ÷ ${Math.round(wks)} Wochen)</div>
     <div class="lrows">${rows.map(r=>{ const on=running(r.c); return `<div class="lrow${on?' on':''}" style="--c:${r.c.color}">
-      <button class="tbtn${on?' stop':''}" data-${on?'tstop':'tstart'}="${r.c.id}" aria-label="${on?'Timer stoppen':'Timer starten für '+esc(r.c.short)}" title="${on?'Stopp':'Start'}">${on?'■':'▶'}</button>
+      <button class="tbtn${on?' stop':''}" data-${on?'tstop':'tstart'}="${r.c.id}" aria-label="${on?'Timer stoppen':'Timer starten für '+esc(r.c.short)}" title="${on?'Stopp':'Start'}">${on?I.stop:I.play}</button>
       <div class="lmain"><div class="ltop"><b>${esc(r.c.short)}</b><span>${on?`<span class="lrun" data-elapsed>${fmtClock(Date.now()-D.timer.s)}</span>`:''}${r.d?`heute ${fmtDur(r.d)} · `:''}Woche <b>${fmtH(r.w)}</b></span></div>
         <div class="lbar"><i style="width:${r.w/mx*100}%"></i>${r.soll?`<em style="left:${r.soll/mx*100}%" title="Richtwert ${fmtH(r.soll)} pro Woche"></em>`:''}</div></div></div>`; }).join('')}</div>
     <div class="cap" style="margin-top:8px">Semester gesamt: ${rows.filter(r=>r.all).map(r=>`${esc(r.c.short)} ${fmtH(r.all)}`).join(' · ')||'noch nichts erfasst'}. Einträge nachtragen oder löschen unter „Kurse“.</div></div>`; }
 function logSection(c){ const L=[...(c.log||[])].sort((a,b)=>b.s-a.s), wks=semWeeks(), all=timeIn(c), soll=(+c.lp||0)*30*36e5;
   const byWeek={}; (c.log||[]).forEach(x=>{ const k=monday(new Date(x.s)).getTime(); byWeek[k]=(byWeek[k]||0)+(x.e-x.s); });
   const weeks=Object.keys(byWeek).length, avg=weeks?all/weeks:0;
-  return `<div class="ksec"><div class="klb">Arbeitsaufwand<button class="btn" data-${running(c)?'tstop':'tstart'}="${c.id}">${running(c)?'■ Timer stoppen':'▶ Timer starten'}</button></div>
+  return `<div class="ksec"><div class="klb">Arbeitsaufwand<button class="btn" data-${running(c)?'tstop':'tstart'}="${c.id}">${running(c)?I.stop+'Timer stoppen':I.play+'Timer starten'}</button></div>
     <div class="lstat"><span><b>${fmtH(all)}</b> erfasst</span><span>Ø <b>${fmtH(avg)}</b> pro Woche mit Einträgen</span>${soll?`<span>Richtwert gesamt <b>${fmtH(soll)}</b> (${c.lp} LP × 30 h) · ca. ${fmtH(soll/wks)} pro Woche</span>`:''}</div>
     ${soll?`<div class="lbar big"><i style="width:${Math.min(100,all/soll*100)}%;background:${c.color}"></i></div>`:''}
     <div class="ladd"><input class="in" type="date" id="la-d-${c.id}" value="${iso(new Date())}" aria-label="Datum"><input class="in" type="time" id="la-t-${c.id}" value="${String(new Date().getHours()).padStart(2,'0')}:00" aria-label="Beginn"><input class="in" inputmode="decimal" id="la-m-${c.id}" placeholder="Minuten" aria-label="Dauer in Minuten"><button class="btn" data-logadd="${c.id}">+ nachtragen</button></div>
     ${L.length?`<div class="llog">${L.slice(0,12).map(x=>{ const d=new Date(x.s), e=new Date(x.e); return `<div class="lent"><span>${fD(d)} · ${fT(d)}–${fT(e)}</span><b>${fmtDur(x.e-x.s)}</b><button class="x" data-logrm="${c.id}|${x.s}" aria-label="Eintrag löschen">×</button></div>`; }).join('')}${L.length>12?`<div class="cap">… und ${L.length-12} ältere Einträge</div>`:''}</div>`:'<div style="font-size:12px;color:var(--muted)">Noch keine Zeiten erfasst – Timer starten oder Zeit nachtragen.</div>'}</div>`; }
+/* ---------- Symbole (Linien-Icons statt Emoji, damit sie überall gleich aussehen) ---------- */
+const ICO=(p,cls='')=>`<svg class="ico${cls?' '+cls:''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${p}</svg>`;
+const I={
+  copy:ICO('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+  users:ICO('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>'),
+  alert:ICO('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'),
+  info:ICO('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'),
+  hour:ICO('<path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/>'),
+  flag:ICO('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>'),
+  ban:ICO('<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>'),
+  edit:ICO('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  ext:ICO('<path d="M7 17 17 7M8 7h9v9"/>'),
+  mail:ICO('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'),
+  play:ICO('<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke-width="1.5"/>'),
+  stop:ICO('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke-width="1.5"/>'),
+  clock:ICO('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  check:ICO('<path d="M20 6 9 17l-5-5"/>'),
+  checksq:ICO('<path d="m9 11 3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')};
+
 /* ---------- Bausteine ---------- */
 const fixUrl=u=>{ u=(u||'').trim(); return /^https?:\/\//i.test(u)?u:(/^[\w-]+(\.[\w-]+)+/.test(u)?'https://'+u:''); };
 const hostOf=u=>{ try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return u; } };
 const linksOf=c=>(c.links||[]).map(l=>({l:(l.l||'').trim(),u:fixUrl(l.u)})).filter(l=>l.u);
 function subLink(c){ const L=linksOf(c); if(!L.length) return null; const w=((c.sub&&c.sub.where)||'').toLowerCase();
   return L.find(l=>l.l&&w&&w.includes(l.l.toLowerCase().split(/\s+/)[0]))||L.find(l=>/moodle|hand-?in|dashboard|abgabe|ilias/i.test(l.l+' '+l.u))||L[0]; }
-const lkA=(l,cls='lk')=>`<a class="${cls}" href="${esc(l.u)}" target="_blank" rel="noopener" title="${esc(l.u)}">${esc(l.l||hostOf(l.u))}<span aria-hidden="true">↗</span></a>`;
+const lkA=(l,cls='lk')=>`<a class="${cls}" href="${esc(l.u)}" target="_blank" rel="noopener" title="${esc(l.u)}">${esc(l.l||hostOf(l.u))}<span aria-hidden="true">${I.ext}</span></a>`;
 const teamOf=c=>(c.team||[]).filter(p=>(p.n||'').trim()||(p.e||'').trim()||(p.m||'').trim());
 const teamMail=(c,subj)=>{ const em=teamOf(c).map(p=>(p.e||'').trim()).filter(Boolean); return em.length?`mailto:${em.map(encodeURIComponent).join(',')}${subj?'?subject='+encodeURIComponent(subj):''}`:''; };
 function teamLine(c){ const T=teamOf(c); if(!T.length) return '';
-  return `<div class="tml"><span class="tmi" aria-hidden="true">👥</span>${T.map(p=>`<span class="tmp">${p.e?`<a href="mailto:${esc(p.e.trim())}" title="${esc(p.e)}">${esc(p.n||p.e)}</a>`:esc(p.n||'–')}${p.m?`<small>${esc(p.m)}</small>`:''}</span>`).join('')}<button class="tcopy" data-teamcopy="${c.id}" title="Abgabepartner und dich als Text kopieren (Name; Mail; Mat Nr.)" aria-label="Namen für die Abgabe kopieren">📋 Kopieren</button></div>`; }
+  return `<div class="tml"><span class="tmi" title="Team">${I.users}</span>${T.map(p=>`<span class="tmp">${p.e?`<a href="mailto:${esc(p.e.trim())}" title="${esc(p.e)}">${esc(p.n||p.e)}</a>`:esc(p.n||'–')}${p.m?`<small>${esc(p.m)}</small>`:''}</span>`).join('')}<button class="tcopy" data-teamcopy="${c.id}" title="Abgabepartner und dich als Text kopieren (Name; Mail; Mat Nr.)" aria-label="Namen für die Abgabe kopieren">${I.copy}Kopieren</button></div>`; }
 const meOf=()=>{ const m=D.me||{}; return (m.n||m.e||m.m)?m:null; };
 const abgLine=p=>`${(p.n||'').trim()}; ${(p.e||'').trim()}; Mat Nr.: ${(p.m||'').trim()}`;
 const teamText=c=>[...teamOf(c),...(meOf()?[meOf()]:[])].map(abgLine).join('\n');
@@ -821,7 +855,7 @@ function sheetRow(s,editable){ const now=new Date(), soon=s.s<2&&s.due>now&&s.du
   const tags=(s.free?'<span class="tg">freiwillig</span>':'')+(s.moved?'<span class="tg">verschoben</span>':'')+(s.s===1&&!s.manual?'<span class="tg">auto</span>':'');
   let h=`<div class="row${s.skip?' skip':''}"><span class="bar" style="background:${s.c.color}"></span><div class="mn"><span class="t">${esc(s.c.short)} · Blatt ${s.no}${tags}</span>
     <span class="s">${fD(s.due)} ${fT(s.due)} · ${when}</span></div>
-    <div class="ra">${s.skip?'':pts}${s.skip?'':`<button class="pill ${s.f?'sf':s.w?'sw':'s'+s.s}" data-sheet="${k}" title="Klick: Status weiter · Rechtsklick bzw. lange drücken: einen Schritt zurück${s.manual?'':' (ohne Eingabe automatisch)'}">${stLabel(s)}</button>`}${!s.skip&&!s.free&&s.s<2&&s.released&&canCopy(s.c)?`<button class="x go" data-teamcopy="${s.c.id}" title="Namen für die Abgabe kopieren" aria-label="Namen für die Abgabe kopieren">📋</button>`:''}${!s.skip&&subLink(s.c)?`<a class="x go" href="${esc(subLink(s.c).u)}" target="_blank" rel="noopener" title="Öffnen: ${esc(subLink(s.c).l||hostOf(subLink(s.c).u))}" aria-label="Abgabeseite öffnen">↗</a>`:''}${editable?`<button class="x" data-sedit="${k}" title="Termin ändern / streichen" aria-label="Blatt ${s.no} bearbeiten">✎</button>`:''}</div></div>`;
+    <div class="ra">${s.skip?'':pts}${s.skip?'':`<button class="pill ${s.f?'sf':s.w?'sw':'s'+s.s}" data-sheet="${k}" title="Klick: Status weiter · Rechtsklick bzw. lange drücken: einen Schritt zurück${s.manual?'':' (ohne Eingabe automatisch)'}">${stLabel(s)}</button>`}${!s.skip&&!s.free&&s.s<2&&s.released&&canCopy(s.c)?`<button class="x go" data-teamcopy="${s.c.id}" title="Namen für die Abgabe kopieren" aria-label="Namen für die Abgabe kopieren">${I.copy}</button>`:''}${!s.skip&&subLink(s.c)?`<a class="x go" href="${esc(subLink(s.c).u)}" target="_blank" rel="noopener" title="Öffnen: ${esc(subLink(s.c).l||hostOf(subLink(s.c).u))}" aria-label="Abgabeseite öffnen">${I.ext}</a>`:''}${editable?`<button class="x" data-sedit="${k}" title="Termin ändern / streichen" aria-label="Blatt ${s.no} bearbeiten">${I.edit}</button>`:''}</div></div>`;
   if(editable&&editSheet===k){ const v=s.due, val=`${iso(v)}T${fT(v)}`;
     h+=`<div class="sedit"><label>Abgabe<input class="in" type="datetime-local" value="${val}" data-sdue="${k}"></label>
       <label class="kchk"><input type="checkbox" data-sskip="${k}" ${s.skip?'checked':''}>entfällt</label>
@@ -869,17 +903,17 @@ function render(){
 }
 function phaseNotice(){ const ph=phase(), sem=S();
   if(ph==='aktiv') return '';
-  return `<div class="notice"><span>ℹ</span><span>Du siehst das <b>${ph==='kommend'?'kommende':'vergangene'} Semester ${esc(sem.label)}</b>${sem.start?` (Vorlesungsbeginn ${fDate(day0(sem.start))})`:''}. Oben im Auswahlfeld wechselst du das Semester.</span></div>`; }
+  return `<div class="notice"><span class="nic">${I.info}</span><span>Du siehst das <b>${ph==='kommend'?'kommende':'vergangene'} Semester ${esc(sem.label)}</b>${sem.start?` (Vorlesungsbeginn ${fDate(day0(sem.start))})`:''}. Oben im Auswahlfeld wechselst du das Semester.</span></div>`; }
 function vHeute(el){
   if(!CS().length){ el.innerHTML=phaseNotice()+`<div class="card">${empty(`In ${esc(S().label)} sind noch keine Kurse angelegt. <button class="btn pri" data-go="kurse">Kurse anlegen</button>`)}</div>`; return; }
   const now=new Date(), sh=allSheets(), running=sh.filter(s=>s.s===1&&!s.f&&s.due>now), next=sh.find(s=>s.due>now&&s.s<2), od=overdueOpen(), td=todos(), br=breakOf(now);
   const todo=sh.filter(s=>s.due>now&&s.s<2&&!s.f), nx=[...todo.filter(s=>s.released).sort((a,b)=>a.due-b.due),...todo.filter(s=>!s.released).sort((a,b)=>a.rel-b.rel||a.due-b.due)].slice(0,3);
   const fin=sh.filter(s=>s.due>now&&s.f).length;
   const hero=`<div class="card nextcard"><h2>Als Nächstes</h2><div class="cap">${nx.length?'Noch nicht bearbeitete Blätter – zuerst die laufenden, dann die als Nächstes erscheinenden':'Gerade nichts offen'}${fin?` · ${fin} fertig, nur noch hochladen (unter „Abgaben“)`:''}</div>
-    <div class="list">${nx.length?nx.map(s=>sheetRow(s)).join(''):empty(sh.length?'Alles bearbeitet. 🎉':'Noch keine Übungsblätter – unter „Kurse“ den Abgabe-Rhythmus eintragen.')}</div></div>`;
+    <div class="list">${nx.length?nx.map(s=>sheetRow(s)).join(''):empty(sh.length?'Alles bearbeitet.':'Noch keine Übungsblätter – unter „Kurse“ den Abgabe-Rhythmus eintragen.')}</div></div>`;
   const today=slotsOn(now), mon=monday(now), wk=sh.filter(s=>s.due>=mon&&s.due<addDays(mon,7));
   const upcomingEv=S().events.map(e=>({...e,d:dt(e.date,e.time)})).filter(e=>e.d&&e.d>=sod(now)).sort((a,b)=>a.d-b.d).slice(0,6);
-  el.innerHTML=phaseNotice()+(od.length?`<div class="notice w"><span>⚠</span><span><b>${od.length} ${od.length===1?'Blatt':'Blätter'} mit abgelaufener Frist</b> ${od.length===1?'ist':'sind'} noch nicht als abgegeben markiert: ${od.slice(0,4).map(s=>esc(s.c.short)+' '+s.no).join(', ')}${od.length>4?' …':''}.</span><button class="btn" data-go="abgaben" style="margin-left:auto">ansehen</button></div>`:'')
+  el.innerHTML=phaseNotice()+(od.length?`<div class="notice w"><span class="nic">${I.alert}</span><span><b>${od.length} ${od.length===1?'Blatt':'Blätter'} mit abgelaufener Frist</b> ${od.length===1?'ist':'sind'} noch nicht als abgegeben markiert: ${od.slice(0,4).map(s=>esc(s.c.short)+' '+s.no).join(', ')}${od.length>4?' …':''}.</span><button class="btn" data-go="abgaben" style="margin-left:auto">ansehen</button></div>`:'')
   +hero+`<div class="grid2">
     <div class="stack">${lernCard()}<div class="card"><h2>Heute an der Uni</h2><div class="cap">${WDL[now.getDay()]}, ${now.toLocaleDateString('de-DE')}${br?' · '+esc(br.label||'vorlesungsfrei'):''}</div>
         <div class="list">${today.length?today.map(slotRow).join(''):empty('Heute keine Veranstaltungen.')}</div></div>
@@ -920,7 +954,7 @@ function timetable(base,sh){
     groups.forEach(g=>{ const lanes=[]; g.forEach(o=>{ let l=lanes.findIndex(e=>e<=o.a); if(l<0){ l=lanes.length; lanes.push(0); } lanes[l]=o.b; o.l=l; }); g.forEach(o=>o.n=lanes.length); });
     const due=sh.filter(s=>s.due>=d&&s.due<dn), ex=CS().filter(c=>!c.exam.none&&dt(c.exam.date)&&sod(dt(c.exam.date)).getTime()===t), evs=S().events.filter(e=>dt(e.date)&&sod(dt(e.date)).getTime()===t);
     const top=[...ex.map(c=>`<span class="tte ex" style="--c:${c.color}">Klausur ${esc(c.short)}${c.exam.time?' '+esc(c.exam.time):''}</span>`),
-      ...due.map(s=>`<span class="tte dl${s.s>=2?' done':''}" style="--c:${s.c.color}" title="${esc(stLabel(s))}">${s.s>=2?'✓':s.f?'☑':s.w?'✎':'⏰'} ${esc(s.c.short)} ${s.no} · ${fT(s.due)}</span>`),
+      ...due.map(s=>`<span class="tte dl${s.s>=2?' done':''}" style="--c:${s.c.color}" title="${esc(stLabel(s))}">${s.s>=2?I.check:s.f?I.checksq:s.w?I.edit:I.clock}${esc(s.c.short)} ${s.no} · ${fT(s.due)}</span>`),
       ...evs.map(e=>`<span class="tte ev" style="--c:${(C(e.cid)||{}).color||'var(--accent)'}">${esc(e.title)}</span>`)].join('');
     const blocks=ev.map(o=>`<div class="ttb${o.x.opt?' opt':''}" style="--c:${o.x.c.color};top:${px(o.a)}px;height:${Math.max(22,px(o.b)-px(o.a)-2)}px;left:calc(${o.l/o.n*100}% + 2px);width:calc(${100/o.n}% - 4px)" title="${esc(`${o.x.c.short} · ${o.x.t} · ${o.x.a}–${o.x.b||''}${o.x.r?' · '+o.x.r:''}`)}">
         <b>${esc(o.x.c.short)}</b><span>${esc(o.x.t)}</span>${o.x.r?`<span class="ttr">${esc(o.x.r)}</span>`:''}<span class="ttt">${esc(o.x.a)}${o.x.b?'–'+esc(o.x.b):''}</span></div>`).join('');
@@ -986,25 +1020,25 @@ function vAbgaben(el){
   const now=new Date(), all=CS().flatMap(sheets).filter(s=>filt==='alle'||s.c.id===filt);
   const pre=all.filter(s=>!s.skip&&s.due>=now).sort((a,b)=>a.due-b.due), post=all.filter(s=>!s.skip&&s.due<now).sort((a,b)=>b.due-a.due);
   const P=[
-    {t:'Vor der Frist',i:'⏳',kids:[
+    {t:'Vor der Frist',i:I.hour,kids:[
       {id:'inarbeit',t:'In Bearbeitung',d:'angefangen',l:pre.filter(s=>s.s<2&&s.w)},
       {id:'laufend',t:'Laufend',d:'erschienen, noch nicht angefangen',l:pre.filter(s=>s.s<2&&s.released&&!s.f&&!s.w)},
       {id:'fertig',t:'Fertig · noch abgeben',d:'bearbeitet, Abgabe steht aus (z. B. Abgabe öffnet später)',l:pre.filter(s=>s.s<2&&s.f)},
       {id:'abgegeben',t:'Abgegeben · Frist kommt noch',d:'schon erledigt, Abgabe steht noch an',l:pre.filter(s=>s.s>=2)},
       {id:'demnaechst',t:'Noch nicht erschienen',d:'kommende Blätter',l:pre.filter(s=>s.s<2&&!s.released),fold:true}]},
-    {t:'Nach der Frist',i:'⌛',kids:[
+    {t:'Nach der Frist',i:I.flag,kids:[
       {id:'verpasst',t:'Verpasst',d:'Frist vorbei, nicht abgegeben',l:post.filter(s=>s.s<2),warn:true},
       {id:'offenbew',t:'Noch nicht bewertet',d:'abgegeben, Korrektur steht aus',l:post.filter(s=>s.s===2&&!s.free)},
       {id:'bewertet',t:'Bewertet',d:'Punkte eingetragen',l:post.filter(s=>s.s===3&&!s.free),fold:true},
       {id:'erledigt',t:'Erledigt (freiwillig)',d:'Übungen ohne Bewertung',l:post.filter(s=>s.free&&s.s>=2),fold:true}]},
-    {t:'Gestrichen',i:'✕',kids:[{id:'gestrichen',t:'Entfällt',d:'einzeln gestrichene Blätter',l:all.filter(s=>s.skip),fold:true}]}];
+    {t:'Gestrichen',i:I.ban,kids:[{id:'gestrichen',t:'Entfällt',d:'einzeln gestrichene Blätter',l:all.filter(s=>s.skip),fold:true}]}];
   const has=g=>g.l.some(s=>{ const k=s.c.id+'|'+s.no; return keep.has(k)||editSheet===k; });
   const sub=g=>{ const open=grpOpen[g.id]!=null?grpOpen[g.id]:!g.fold||has(g);
     return `<details class="sgrp${g.warn?' warn':''}" data-grp="${g.id}" ${open?'open':''}><summary><span class="sgt">${g.t}</span><span class="tg">${g.l.length}</span><span class="sgd">${g.d}</span></summary><div class="list">${g.l.map(s=>sheetRow(s,true)).join('')}</div></details>`; };
   const body=P.map(p=>{ const kids=p.kids.filter(g=>g.l.length), n=kids.reduce((t,g)=>t+g.l.length,0); if(!n) return '';
     return `<section class="pgrp"><h2><span>${p.i}</span>${p.t} <span class="tg">${n}</span></h2>${kids.map(sub).join('')}</section>`; }).join('');
   el.innerHTML=phaseNotice()+`<div class="card"><div class="chips">${opts.map(([k,l])=>`<button class="chip ${filt===k?'on':''}" data-f="${esc(k)}">${esc(l)}</button>`).join('')}</div>
-    <details class="help"><summary>ⓘ So funktionieren Status und Gruppen</summary><div class="cap">Blätter stehen automatisch auf „läuft“, sobald sie erschienen sind (Bearbeitungszeit unter „Kurse“). Klick auf den Status: läuft → in Bearbeitung → fertig → abgegeben → bewertet. Rechtsklick (iPad: lange drücken) schaltet einen Schritt zurück. „Fertig“ heißt: bearbeitet, aber noch nicht hochgeladen. Ab „abgegeben“ Punkte eintragen. Freiwillige Übungen: läuft → in Bearbeitung → erledigt, ohne Punkte. ✎ verschiebt oder streicht ein einzelnes Blatt. Gruppen lassen sich auf- und zuklappen.</div></details>
+    <details class="help"><summary>${I.info}So funktionieren Status und Gruppen</summary><div class="cap">Blätter stehen automatisch auf „läuft“, sobald sie erschienen sind (Bearbeitungszeit unter „Kurse“). Klick auf den Status: läuft → in Bearbeitung → fertig → abgegeben → bewertet. Rechtsklick (iPad: lange drücken) schaltet einen Schritt zurück. „Fertig“ heißt: bearbeitet, aber noch nicht hochgeladen. Ab „abgegeben“ Punkte eintragen. Freiwillige Übungen: läuft → in Bearbeitung → erledigt, ohne Punkte. Der Stift verschiebt oder streicht ein einzelnes Blatt. Gruppen lassen sich auf- und zuklappen.</div></details>
     ${body||`<div class="list">${empty(CS().some(c=>sheets(c).length)?'Keine Blätter für diese Auswahl.':'Noch keine Übungsblätter – unter „Kurse“ den Abgabe-Rhythmus eintragen.')}</div>`}</div>`;
   el.querySelectorAll('details[data-grp]').forEach(d=>d.addEventListener('toggle',()=>{ grpOpen[d.dataset.grp]=d.open; }));
 }
@@ -1100,7 +1134,7 @@ function meCard(){ const m=D.me||{};
     <div class="kteam me">${['n','e','m'].map(f=>`<input class="in" data-me="${f}" value="${esc(m[f]||'')}" placeholder="${{n:'Dein Name',e:'Deine E-Mail',m:'Matr.-Nr.'}[f]}" aria-label="${{n:'Dein Name',e:'Deine E-Mail',m:'Deine Matrikelnummer'}[f]}" ${f==='e'?'type="email"':f==='m'?'inputmode="numeric"':''} autocomplete="off">`).join('')}</div>
     <div class="cap" style="margin-top:6px">Gilt für alle Kurse und Semester. „Für Abgabe kopieren“ ergibt: Abgabepartner, darunter du – je Zeile <code>Name; Mail; Mat Nr.: …</code></div></div>`; }
 function vKurse(el){
-  el.innerHTML=phaseNotice()+(CS().length?`<div class="ktools"><span class="cap">Klick auf einen Kurs klappt ihn auf.</span><button class="btn" data-kall="1">Alle aufklappen</button><button class="btn" data-kall="0">Alle zuklappen</button></div>`:`<div class="card" style="margin-bottom:16px">${empty(`Noch keine Kurse in ${esc(S().label)}. Lege unten einen an oder übernimm Kurse aus einem anderen Semester (Semester-Einstellungen ⚙).`)}</div>`)
+  el.innerHTML=phaseNotice()+(CS().length?`<div class="ktools"><span class="cap">Klick auf einen Kurs klappt ihn auf.</span><button class="btn" data-kall="1">Alle aufklappen</button><button class="btn" data-kall="0">Alle zuklappen</button></div>`:`<div class="card" style="margin-bottom:16px">${empty(`Noch keine Kurse in ${esc(S().label)}. Lege unten einen an oder übernimm Kurse aus einem anderen Semester (Einstellungen oben rechts).`)}</div>`)
   +CS().map((c,ci)=>{ const s=c.sub, a=c.adm, b=c.bonus||{kind:'none'};
     const slots=c.slots.map((x,i)=>`<div class="kslot cs"><input class="in" list="types" data-k="${c.id}|slots.${i}.t" value="${esc(x.t)}" aria-label="Art">
       <select class="in" data-k="${c.id}|slots.${i}.d" data-n aria-label="Tag"><option value="">Tag</option>${[1,2,3,4,5,6,0].map(d=>`<option value="${d}" ${x.d!=null&&x.d!==''&&+x.d===d?'selected':''}>${WD[d]}</option>`).join('')}</select>
@@ -1109,11 +1143,11 @@ function vKurse(el){
       <label class="kchk"><input type="checkbox" data-k="${c.id}|slots.${i}.opt" ${x.opt?'checked':''}>freiw.</label><button class="x" data-rm="${c.id}|slots|${i}" aria-label="Termin entfernen">×</button></div>`).join('');
     const tutPick=c.tutOptions?`<label class="kchk" style="flex-wrap:wrap;white-space:normal">Deine Tutoriumsgruppe:
       <select class="in" data-tut="${c.id}" style="width:auto"><option value="">– wählen –</option>${c.tutOptions.map((o,i)=>`<option value="${i}" ${c.tutPick==i?'selected':''}>${WD[o[0]]} ${o[1]}–${o[2]} (${esc(o[3])})</option>`).join('')}</select></label>`:'';
-    const links=c.links.map((l,i)=>`<div class="klink">${inp(c,`links.${i}.l`,l.l,'text','placeholder="Name" aria-label="Linkname"')}${inp(c,`links.${i}.u`,l.u,'url','placeholder="https://…" aria-label="Adresse"')}${l.u?`<a class="x" href="${esc(l.u)}" target="_blank" rel="noopener" aria-label="Öffnen">↗</a>`:'<span></span>'}<button class="x" data-rm="${c.id}|links|${i}" aria-label="Link entfernen">×</button></div>`).join('');
+    const links=c.links.map((l,i)=>`<div class="klink">${inp(c,`links.${i}.l`,l.l,'text','placeholder="Name" aria-label="Linkname"')}${inp(c,`links.${i}.u`,l.u,'url','placeholder="https://…" aria-label="Adresse"')}${l.u?`<a class="x" href="${esc(l.u)}" target="_blank" rel="noopener" aria-label="Öffnen">${I.ext}</a>`:'<span></span>'}<button class="x" data-rm="${c.id}|links|${i}" aria-label="Link entfernen">×</button></div>`).join('');
     const tasks=c.tasks.map((t,i)=>`<div class="klink" style="grid-template-columns:1fr 32px">${inp(c,`tasks.${i}.l`,t.l,'text','placeholder="z. B. Aufgabe im Tutorium vorrechnen" aria-label="Pflichtaufgabe"')}<button class="x" data-rm="${c.id}|tasks|${i}" aria-label="Pflichtaufgabe entfernen">×</button></div>`).join('');
     const op=kOpen.has(c.id), kt=kTab[c.id]||'allg', nSh=sheets(c).filter(x=>!x.skip).length, ex=dt(c.exam.date);
     const sum=[c.lp?c.lp+' LP':'',c.slots.length?c.slots.length+' Termin'+(c.slots.length>1?'e':''):'',nSh?nSh+' Blätter':(subMode(c)==='none'?'keine Blätter':''),ex?'Klausur '+ex.getDate()+'.'+(ex.getMonth()+1)+'.':''].filter(Boolean).join(' · ');
-    return `<div class="card kcard${op?' open':''}" id="k-${c.id}"><div class="khead"><button class="ktog" data-ktog="${c.id}" aria-expanded="${op}"><span class="chev" aria-hidden="true">▸</span><span class="dot" style="background:${c.color}"></span><span class="ktt"><b>${esc(c.short||'Kurs')}</b><span>${esc(c.name||'')}</span></span><span class="ksum">${esc(sum)}${timeIn(c)?' · '+fmtH(timeIn(c)):''}</span></button><button class="x tmini${running(c)?' on':''}" data-${running(c)?'tstop':'tstart'}="${c.id}" title="${running(c)?'Timer stoppen':'Timer starten'}" aria-label="${running(c)?'Timer stoppen':'Timer starten'}">${running(c)?'■':'▶'}</button>
+    return `<div class="card kcard${op?' open':''}" id="k-${c.id}"><div class="khead"><button class="ktog" data-ktog="${c.id}" aria-expanded="${op}"><span class="chev" aria-hidden="true">▸</span><span class="dot" style="background:${c.color}"></span><span class="ktt"><b>${esc(c.short||'Kurs')}</b><span>${esc(c.name||'')}</span></span><span class="ksum">${esc(sum)}${timeIn(c)?' · '+fmtH(timeIn(c)):''}</span></button><button class="x tmini${running(c)?' on':''}" data-${running(c)?'tstop':'tstart'}="${c.id}" title="${running(c)?'Timer stoppen':'Timer starten'}" aria-label="${running(c)?'Timer stoppen':'Timer starten'}">${running(c)?I.stop:I.play}</button>
       <button class="x" data-mv="${c.id}|-1" ${ci===0?'disabled':''} title="nach oben" aria-label="Kurs nach oben">↑</button><button class="x" data-mv="${c.id}|1" ${ci===CS().length-1?'disabled':''} title="nach unten" aria-label="Kurs nach unten">↓</button></div>
       ${op?`<div class="kbody"><div class="ktabs" role="tablist" aria-label="Kurs-Einstellungen">${KTABS.map(([k,l])=>{ const n=k==="termine"?c.slots.length:k==="blatt"?nSh:k==="links"?c.links.length+teamOf(c).length:0; return `<button class="ktab${kt===k?" on":""}" role="tab" aria-selected="${kt===k}" data-ktab="${c.id}|${k}">${l}${n?`<small>${n}</small>`:""}</button>`; }).join("")}</div>
       <div class="kpane">${kt==="termine"?`<div class="ksec"><div class="klb">Termine<button class="btn" data-add="${c.id}|slots">+ Termin</button></div>${tutPick}${slots||'<div style="font-size:12px;color:var(--muted)">Noch keine Termine.</div>'}</div>
@@ -1126,15 +1160,15 @@ function vKurse(el){
         <label class="w2">Wo abgeben${inp(c,'sub.where',s.where)}</label><label>&nbsp;</label><label class="w4">Hinweis${inp(c,'sub.note',s.note)}</label></div>
         ${relBlock(c)}
         <div class="kprev" id="kp-${c.id}">${sheetPreview(c)}</div>
-        <div id="ki-${c.id}" style="font-size:12px;color:var(--muted)">${sheetInfo(c)} · Einzelne Blätter verschiebst oder streichst du unter „Abgaben“ (✎).${subMode(c)==='free'?' Freiwillige Übungen: ohne Punkte, Status „erledigt“, keine Mahnung bei abgelaufener Frist.':''}</div>`}</div>
+        <div id="ki-${c.id}" style="font-size:12px;color:var(--muted)">${sheetInfo(c)} · Einzelne Blätter verschiebst oder streichst du unter „Abgaben“ (Stift).${subMode(c)==='free'?' Freiwillige Übungen: ohne Punkte, Status „erledigt“, keine Mahnung bei abgelaufener Frist.':''}</div>`}</div>
       `:kt==="zul"?`${admEditor(c)}`:kt==="klausur"?`<div class="ksec"><div class="klb">Klausur</div><div class="kgrid">
         <label>Datum${inp(c,'exam.date',c.exam.date,'date')}</label><label>Uhrzeit${inp(c,'exam.time',c.exam.time,'time')}</label><label class="w2">Ort${inp(c,'exam.place',c.exam.place)}</label>
         <label class="kchk"><input type="checkbox" data-k="${c.id}|exam.confirmed" ${c.exam.confirmed?'checked':''}>bestätigt</label><label class="kchk"><input type="checkbox" data-k="${c.id}|exam.alma" ${c.exam.alma?'checked':''}>in Alma angemeldet</label>
         <label class="kchk"><input type="checkbox" data-k="${c.id}|exam.none" ${c.exam.none?'checked':''}>keine Klausur</label>
         <label class="w4">Hinweis${inp(c,'exam.note',c.exam.note)}</label></div></div>
       `:kt==="links"?`<div class="ksec"><div class="klb">Links<button class="btn" data-add="${c.id}|links">+ Link</button></div>${links||'<div style="font-size:12px;color:var(--muted)">Moodle, Kursseite, Forum …</div>'}</div>
-      <div class="ksec"><div class="klb">Team / Abgabepartner<span style="display:flex;gap:6px;flex-wrap:wrap">${canCopy(c)?`<button class="btn" data-teamcopy="${c.id}" title="Abgabepartner und dich als Text kopieren">📋 Für Abgabe kopieren</button>`:''}${teamOf(c).length?`${teamMail(c)?`<a class="btn" href="${esc(teamMail(c,c.short))}">✉ Mail an Team</a>`:''}`:''}<button class="btn" data-add="${c.id}|team">+ Person</button></span></div>
-        ${(c.team||[]).map((p,i)=>`<div class="kteam">${inp(c,`team.${i}.n`,p.n,'text','placeholder="Name" aria-label="Name" autocomplete="off"')}${inp(c,`team.${i}.e`,p.e,'email','placeholder="E-Mail" aria-label="E-Mail" autocomplete="off"')}${inp(c,`team.${i}.m`,p.m,'text','placeholder="Matr.-Nr." inputmode="numeric" aria-label="Matrikelnummer" autocomplete="off"')}${p.e?`<a class="x go" href="mailto:${esc(p.e)}" title="E-Mail schreiben" aria-label="E-Mail schreiben">✉</a>`:'<span></span>'}<button class="x" data-rm="${c.id}|team|${i}" aria-label="Person entfernen">×</button></div>`).join('')||'<div style="font-size:12px;color:var(--muted)">Abgabepartner oder Gruppe – Name, E-Mail, Matrikelnummer.</div>'}${meOf()?'':`<div class="cap">Deine eigenen Daten für den Kopier-Knopf: <button class="lnk" data-opensettings="me">Einstellungen → Meine Daten</button></div>`}</div>
+      <div class="ksec"><div class="klb">Team / Abgabepartner<span style="display:flex;gap:6px;flex-wrap:wrap">${canCopy(c)?`<button class="btn" data-teamcopy="${c.id}" title="Abgabepartner und dich als Text kopieren">${I.copy}Für Abgabe kopieren</button>`:''}${teamOf(c).length?`${teamMail(c)?`<a class="btn" href="${esc(teamMail(c,c.short))}">${I.mail}Mail an Team</a>`:''}`:''}<button class="btn" data-add="${c.id}|team">+ Person</button></span></div>
+        ${(c.team||[]).map((p,i)=>`<div class="kteam">${inp(c,`team.${i}.n`,p.n,'text','placeholder="Name" aria-label="Name" autocomplete="off"')}${inp(c,`team.${i}.e`,p.e,'email','placeholder="E-Mail" aria-label="E-Mail" autocomplete="off"')}${inp(c,`team.${i}.m`,p.m,'text','placeholder="Matr.-Nr." inputmode="numeric" aria-label="Matrikelnummer" autocomplete="off"')}${p.e?`<a class="x go" href="mailto:${esc(p.e)}" title="E-Mail schreiben" aria-label="E-Mail schreiben">${I.mail}</a>`:'<span></span>'}<button class="x" data-rm="${c.id}|team|${i}" aria-label="Person entfernen">×</button></div>`).join('')||'<div style="font-size:12px;color:var(--muted)">Abgabepartner oder Gruppe – Name, E-Mail, Matrikelnummer.</div>'}${meOf()?'':`<div class="cap">Deine eigenen Daten für den Kopier-Knopf: <button class="lnk" data-opensettings="me">Einstellungen → Meine Daten</button></div>`}</div>
       `:kt==="zeit"?`${logSection(c)}`:`<div class="zhead"><input type="color" value="${esc(c.color)}" data-k="${c.id}|color" aria-label="Farbe" style="width:28px;height:28px;border:0;background:none;padding:0;cursor:pointer">
       <div style="flex:1;min-width:180px;display:grid;grid-template-columns:110px 1fr;gap:6px">${inp(c,'short',c.short,'text','aria-label="Kurzname"')}${inp(c,'name',c.name,'text','aria-label="Name"')}</div>
       </div>
@@ -1162,7 +1196,7 @@ function copyCourses(fromId){ const src=D.semesters.find(s=>s.id===fromId); if(!
 function renderSemDlg(isNew){ const s=S(); if(isNew) setTab='sem';
   const tabs=`<div class="ktabs" role="tablist" aria-label="Einstellungen">${[['sem','Semester'],['me','Meine Daten'],['look','Darstellung']].map(([k,l])=>`<button class="ktab${setTab===k?' on':''}" role="tab" aria-selected="${setTab===k}" data-settab="${k}">${l}</button>`).join('')}</div>`;
   const th=(()=>{ try{ return localStorage.getItem('sp_theme')||'system'; }catch(e){ return 'system'; } })();
-  if(setTab==='me'){ const m=D.me||{}; $('semBody').innerHTML=tabs+`<p>Für den „📋 Kopieren“-Knopf bei Abgaben: Abgabepartner, darunter du – je Zeile <code>Name; Mail; Mat Nr.: …</code>. Gilt für alle Kurse und Semester.</p>
+  if(setTab==='me'){ const m=D.me||{}; $('semBody').innerHTML=tabs+`<p>Für den Knopf „Kopieren“ bei Abgaben: Abgabepartner, darunter du – je Zeile <code>Name; Mail; Mat Nr.: …</code>. Gilt für alle Kurse und Semester.</p>
       <div class="kgrid"><label class="w4">Name<input class="in" data-me="n" value="${esc(m.n||'')}" autocomplete="off"></label><label class="w3">E-Mail<input class="in" type="email" data-me="e" value="${esc(m.e||'')}" autocomplete="off"></label><label>Matr.-Nr.<input class="in" inputmode="numeric" data-me="m" value="${esc(m.m||'')}" autocomplete="off"></label></div>
       <div class="acts" style="justify-content:flex-end"><button class="btn pri" id="semDone">Fertig</button></div>`; return; }
   if(setTab==='look'){ $('semBody').innerHTML=tabs+`<div class="klb">Farbschema</div><div class="chips">${[['system','wie System'],['light','Hell'],['dark','Dunkel']].map(([k,l])=>`<button class="chip ${th===k?'on':''}" data-theme-set="${k}">${l}</button>`).join('')}</div>
@@ -1303,7 +1337,7 @@ document.addEventListener('change',e=>{
     save();
     if(el.dataset.rerender!==undefined) return render();
     if(/^sub\./.test(p)){ const pv=$('kp-'+c.id); if(pv) pv.innerHTML=sheetPreview(c); }
-    if(/^sub\./.test(p)){ const box=$('ki-'+c.id); if(box) box.textContent=sheetInfo(c)+' · Einzelne Blätter verschiebst oder streichst du unter „Abgaben“ (✎).'; }
+    if(/^sub\./.test(p)){ const box=$('ki-'+c.id); if(box) box.textContent=sheetInfo(c)+' · Einzelne Blätter verschiebst oder streichst du unter „Abgaben“ (Stift).'; }
   }
 });
 document.addEventListener('submit',e=>{ if(e.target.id!=='evForm') return; e.preventDefault();
