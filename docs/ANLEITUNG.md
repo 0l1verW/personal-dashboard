@@ -175,6 +175,10 @@ Was zusammen eingetragen wird (ein Teller, ein Essen-Foto), ist eine Mahlzeit. I
 
 Unter **Übungen → Vorlage bearbeiten** je Übung auf „Ziel“ tippen: Sätze, Wiederholungen von–bis, Pause und Gewichtssprung. Beim Training steht dann ein Vorschlag an der Übung, und die Pause läuft rückwärts. Übungen ohne Ziel funktionieren wie bisher. Die Reihenfolge der Vorlagen bestimmt, was „Als Nächstes“ dran ist. „Aufwärmen“ berechnet leichte Sätze aus dem Arbeitsgewicht. Welche Muskeln eine Übung trainiert, stellst du an der Übung selbst ein.
 
+### Einzelne Blätter verschieben (Semesterplaner)
+
+Semesterplaner → *Abgaben* → Stift am Blatt: *Erscheint am* / *um* und *Abgabe* lassen sich für dieses eine Blatt ändern, die anderen bleiben beim Rhythmus des Kurses. Das Datum leeren stellt das automatische Erscheinen wieder her. Wann Blätter normalerweise erscheinen, steht unter *Kurse → Übungsblätter*.
+
 ### Kalender-Abo (Aufgaben)
 
 Aufgaben → Einstellungen → *Kalender-Abo*. Die Adresse (`…/aufgaben.ics` oder je Person) in iOS unter *Einstellungen → Apps → Kalender → Kalender-Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen* eintragen. Offene Aufgaben mit Datum erscheinen mit Erinnerung. Das funktioniert nur im Heimnetz bzw. über das VPN. Private Aufgaben erscheinen nur im eigenen Kalender.

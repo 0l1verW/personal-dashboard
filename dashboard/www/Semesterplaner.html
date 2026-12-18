@@ -211,6 +211,7 @@ a.x:hover{border-color:var(--accent);color:var(--accent)}
 .sedit{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:10px 12px 12px 17px;border-top:1px dashed var(--border);background:var(--surface-2)}
 .sedit label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);font-weight:600}
 .sedit .in{width:auto}
+.srel{display:flex;flex-wrap:wrap;gap:8px}
 .row.skip .t,.row.skip .s{text-decoration:line-through;opacity:.6}
 .hero .run{font-size:12.5px;margin-top:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,.25);opacity:.95}
 .x:disabled{opacity:.3;cursor:default}
@@ -721,9 +722,9 @@ function sheets(c){ const s=c.sub; if(!s||subMode(c)==='none'||!s.first) return 
   let d=dt(s.first,s.time||'23:59'); if(!d) return [];
   const n=Math.min(40,Math.max(0,s.n==null||s.n===''?12:+s.n)), iv=Math.max(1,+s.iv||1), len=Math.max(1,+s.len||7), after=s.relMode==='after', aft=Math.max(0,s.relAfter==null||s.relAfter===''?1:+s.relAfter), now=new Date(), out=[]; let prevDue=null;
   for(let i=1;i<=n;i++){ let g=0; while(inBreak(d)&&g++<6) d=addDays(d,7);
-    const st=c.sheets[i]||{}, ov=st.due?new Date(st.due):null, due=ov&&!isNaN(ov)?ov:new Date(d), relD=(()=>{ const r=after?sod(addDays(prevDue||addDays(due,-7*iv),aft)):sod(addDays(due,-len)), m=/^(\d{1,2}):(\d{2})$/.exec(s.relTime||''); if(m) r.setHours(+m[1],+m[2],0,0); return r; })();
-    const manual=st.s!=null, auto=now>=relD&&now<due?1:0;      // ohne eigenen Status: „läuft“ zwischen Erscheinen und Abgabe
-    out.push({c,no:i,due,base:new Date(d),moved:!!ov,skip:!!st.skip,rel:relD,released:now>=relD,s:manual?st.s:auto,manual,f:!free&&!!st.f&&(manual?st.s:auto)<2,w:!!st.w&&!st.f&&(manual?st.s:auto)<2,p:free?null:st.p,x:free?null:(st.x!=null&&st.x!==''?st.x:(+s.max>0?+s.max:null)),free});
+    const st=c.sheets[i]||{}, ov=st.due?new Date(st.due):null, due=ov&&!isNaN(ov)?ov:new Date(d), relD=(()=>{ const r=after?sod(addDays(prevDue||addDays(due,-7*iv),aft)):sod(addDays(due,-len)), m=/^(\d{1,2}):(\d{2})$/.exec(s.relTime||''); if(m) r.setHours(+m[1],+m[2],0,0); return r; })(), ro=st.rel?new Date(st.rel):null, rov=!!ro&&!isNaN(ro), relE=rov?ro:relD;   // st.rel: eigenes Erscheinen nur für dieses Blatt
+    const manual=st.s!=null, auto=now>=relE&&now<due?1:0;      // ohne eigenen Status: „läuft“ zwischen Erscheinen und Abgabe
+    out.push({c,no:i,due,base:new Date(d),moved:!!ov,skip:!!st.skip,rel:relE,relMoved:rov,relT:!!(s.relTime||(rov&&(ro.getHours()||ro.getMinutes()))),released:now>=relE,s:manual?st.s:auto,manual,f:!free&&!!st.f&&(manual?st.s:auto)<2,w:!!st.w&&!st.f&&(manual?st.s:auto)<2,p:free?null:st.p,x:free?null:(st.x!=null&&st.x!==''?st.x:(+s.max>0?+s.max:null)),free});
     if(!st.skip) prevDue=due;
     d=addDays(d,7*iv); }
   return out; }
@@ -851,15 +852,16 @@ const linkChips=c=>{ const L=linksOf(c); return L.length?`<div class="lks">${L.m
 const empty=t=>`<div class="empty">${t}</div>`;
 function sheetRow(s,editable){ const now=new Date(), soon=s.s<2&&s.due>now&&s.due-now<48*36e5, k=s.c.id+'|'+s.no;
   const pts=s.s===3&&!s.free?`<span class="pts" title="Punkte"><input inputmode="decimal" value="${s.p!=null?String(s.p).replace('.',','):''}" placeholder="?" data-pts="${k}|p" aria-label="Erreichte Punkte">/<input inputmode="decimal" value="${s.x!=null?String(s.x).replace('.',','):''}" data-pts="${k}|x" aria-label="Maximale Punkte" placeholder="${+s.c.sub.max>0?String(s.c.sub.max).replace('.',','):'max'}"></span>`:'';
-  const when=s.skip?'entfällt':soon?`<span class="soon">noch ${rel(s.due)}</span>`:s.due<now?(s.s<2?'<span class="soon">Frist vorbei</span>':'Frist vorbei'):!s.released?`erscheint ${fD(s.rel)}${s.c.sub.relTime?' '+fT(s.rel):''}`:'in '+rel(s.due);
+  const when=s.skip?'entfällt':soon?`<span class="soon">noch ${rel(s.due)}</span>`:s.due<now?(s.s<2?'<span class="soon">Frist vorbei</span>':'Frist vorbei'):!s.released?`erscheint ${fD(s.rel)}${s.relT?' '+fT(s.rel):''}`:'in '+rel(s.due);
   const tags=(s.free?'<span class="tg">freiwillig</span>':'')+(s.moved?'<span class="tg">verschoben</span>':'')+(s.s===1&&!s.manual?'<span class="tg">auto</span>':'');
   let h=`<div class="row${s.skip?' skip':''}"><span class="bar" style="background:${s.c.color}"></span><div class="mn"><span class="t">${esc(s.c.short)} · Blatt ${s.no}${tags}</span>
     <span class="s">${fD(s.due)} ${fT(s.due)} · ${when}</span></div>
-    <div class="ra">${s.skip?'':pts}${s.skip?'':`<button class="pill ${s.f?'sf':s.w?'sw':'s'+s.s}" data-sheet="${k}" title="Klick: Status weiter · Rechtsklick bzw. lange drücken: einen Schritt zurück${s.manual?'':' (ohne Eingabe automatisch)'}">${stLabel(s)}</button>`}${!s.skip&&!s.free&&s.s<2&&s.released&&canCopy(s.c)?`<button class="x go" data-teamcopy="${s.c.id}" title="Namen für die Abgabe kopieren" aria-label="Namen für die Abgabe kopieren">${I.copy}</button>`:''}${!s.skip&&subLink(s.c)?`<a class="x go" href="${esc(subLink(s.c).u)}" target="_blank" rel="noopener" title="Öffnen: ${esc(subLink(s.c).l||hostOf(subLink(s.c).u))}" aria-label="Abgabeseite öffnen">${I.ext}</a>`:''}${editable?`<button class="x" data-sedit="${k}" title="Termin ändern / streichen" aria-label="Blatt ${s.no} bearbeiten">${I.edit}</button>`:''}</div></div>`;
+    <div class="ra">${s.skip?'':pts}${s.skip?'':`<button class="pill ${s.f?'sf':s.w?'sw':'s'+s.s}" data-sheet="${k}" title="Klick: Status weiter · Rechtsklick bzw. lange drücken: einen Schritt zurück${s.manual?'':' (ohne Eingabe automatisch)'}">${stLabel(s)}</button>`}${!s.skip&&!s.free&&s.s<2&&s.released&&canCopy(s.c)?`<button class="x go" data-teamcopy="${s.c.id}" title="Namen für die Abgabe kopieren" aria-label="Namen für die Abgabe kopieren">${I.copy}</button>`:''}${!s.skip&&subLink(s.c)?`<a class="x go" href="${esc(subLink(s.c).u)}" target="_blank" rel="noopener" title="Öffnen: ${esc(subLink(s.c).l||hostOf(subLink(s.c).u))}" aria-label="Abgabeseite öffnen">${I.ext}</a>`:''}${editable?`<button class="x" data-sedit="${k}" title="Erscheinen oder Abgabe ändern / streichen" aria-label="Blatt ${s.no} bearbeiten">${I.edit}</button>`:''}</div></div>`;
   if(editable&&editSheet===k){ const v=s.due, val=`${iso(v)}T${fT(v)}`;
-    h+=`<div class="sedit"><label>Abgabe<input class="in" type="datetime-local" value="${val}" data-sdue="${k}"></label>
+    h+=`<div class="sedit"><div class="srel"><label>Erscheint am<input class="in" type="date" value="${iso(s.rel)}" data-srel="${k}"></label><label>um<input class="in" type="time" value="${s.relT?fT(s.rel):''}" data-srelt="${k}" aria-label="Uhrzeit des Erscheinens (leer = ab 0:00 Uhr)"></label></div>
+      <label>Abgabe<input class="in" type="datetime-local" value="${val}" data-sdue="${k}"></label>
       <label class="kchk"><input type="checkbox" data-sskip="${k}" ${s.skip?'checked':''}>entfällt</label>
-      ${s.moved||s.manual?`<button class="btn" data-sreset="${k}">auf Rhythmus/automatisch zurücksetzen</button>`:''}<button class="btn pri" data-sedit="${k}">fertig</button></div>`; }
+      ${s.moved||s.relMoved||s.manual?`<button class="btn" data-sreset="${k}">auf Rhythmus/automatisch zurücksetzen</button>`:''}<button class="btn pri" data-sedit="${k}">fertig</button></div>`; }
   return h; }
 function slotRow(x){ return `<div class="row"><span class="bar" style="background:${x.c.color}"></span><div class="mn">
   <span class="t">${esc(x.c.short)} · ${esc(x.t)}${x.opt?'<span class="tg">freiwillig</span>':''}</span><span class="s">${x.r?esc(x.r):esc(x.c.name)}</span></div>
@@ -1038,7 +1040,7 @@ function vAbgaben(el){
   const body=P.map(p=>{ const kids=p.kids.filter(g=>g.l.length), n=kids.reduce((t,g)=>t+g.l.length,0); if(!n) return '';
     return `<section class="pgrp"><h2><span>${p.i}</span>${p.t} <span class="tg">${n}</span></h2>${kids.map(sub).join('')}</section>`; }).join('');
   el.innerHTML=phaseNotice()+`<div class="card"><div class="chips">${opts.map(([k,l])=>`<button class="chip ${filt===k?'on':''}" data-f="${esc(k)}">${esc(l)}</button>`).join('')}</div>
-    <details class="help"><summary>${I.info}So funktionieren Status und Gruppen</summary><div class="cap">Blätter stehen automatisch auf „läuft“, sobald sie erschienen sind (Bearbeitungszeit unter „Kurse“). Klick auf den Status: läuft → in Bearbeitung → fertig → abgegeben → bewertet. Rechtsklick (iPad: lange drücken) schaltet einen Schritt zurück. „Fertig“ heißt: bearbeitet, aber noch nicht hochgeladen. Ab „abgegeben“ Punkte eintragen. Freiwillige Übungen: läuft → in Bearbeitung → erledigt, ohne Punkte. Der Stift verschiebt oder streicht ein einzelnes Blatt. Gruppen lassen sich auf- und zuklappen.</div></details>
+    <details class="help"><summary>${I.info}So funktionieren Status und Gruppen</summary><div class="cap">Blätter stehen automatisch auf „läuft“, sobald sie erschienen sind (Bearbeitungszeit unter „Kurse“). Klick auf den Status: läuft → in Bearbeitung → fertig → abgegeben → bewertet. Rechtsklick (iPad: lange drücken) schaltet einen Schritt zurück. „Fertig“ heißt: bearbeitet, aber noch nicht hochgeladen. Ab „abgegeben“ Punkte eintragen. Freiwillige Übungen: läuft → in Bearbeitung → erledigt, ohne Punkte. Der Stift ändert Erscheinen und Abgabe eines einzelnen Blatts oder streicht es. Gruppen lassen sich auf- und zuklappen.</div></details>
     ${body||`<div class="list">${empty(CS().some(c=>sheets(c).length)?'Keine Blätter für diese Auswahl.':'Noch keine Übungsblätter – unter „Kurse“ den Abgabe-Rhythmus eintragen.')}</div>`}</div>`;
   el.querySelectorAll('details[data-grp]').forEach(d=>d.addEventListener('toggle',()=>{ grpOpen[d.dataset.grp]=d.open; }));
 }
@@ -1127,7 +1129,7 @@ function relBlock(c){ const s=c.sub, after=s.relMode==='after', d=(n,w)=>`${n} $
   </div>`; }
 function sheetPreview(c){ if(subMode(c)==='none') return ''; const now=new Date(), L=sheets(c).filter(x=>!x.skip&&x.due>now).slice(0,3);
   if(!L.length) return '<span class="cap">Keine kommenden Blätter – „Erstes Blatt fällig“ und Anzahl prüfen.</span>';
-  return `<div class="klb" style="margin:0 0 4px">So sieht das aus</div>`+L.map(x=>`<div class="kpr"><b>Blatt ${x.no}</b><span>erscheint ${fD(x.rel)}${x.c.sub.relTime?' '+fT(x.rel):''}</span><span class="ar">→</span><span>fällig ${fD(x.due)} ${fT(x.due)} <em>· ${Math.max(0,Math.round((x.due-x.rel)/864e5))} Tage Zeit</em></span><span class="pill ${x.f?'sf':x.w?'sw':'s'+x.s}" style="pointer-events:none">${stLabel(x)}</span></div>`).join(''); }
+  return `<div class="klb" style="margin:0 0 4px">So sieht das aus</div>`+L.map(x=>`<div class="kpr"><b>Blatt ${x.no}</b><span>erscheint ${fD(x.rel)}${x.relT?' '+fT(x.rel):''}</span><span class="ar">→</span><span>fällig ${fD(x.due)} ${fT(x.due)} <em>· ${Math.max(0,Math.round((x.due-x.rel)/864e5))} Tage Zeit</em></span><span class="pill ${x.f?'sf':x.w?'sw':'s'+x.s}" style="pointer-events:none">${stLabel(x)}</span></div>`).join(''); }
 const sheetInfo=c=>{ const sh=sheets(c), sk=sh.filter(s=>s.skip).length; return sh.length?`${sh.length-sk} Blätter: ${fD(sh[0].due)} bis ${fD(sh[sh.length-1].due)}${sk?` · ${sk} gestrichen`:''} · Pausen werden übersprungen`:'Datum des ersten Blatts eintragen, dann entstehen die Abgaben automatisch.'; };
 function meCard(){ const m=D.me||{};
   return `<div class="card mecard"><div class="klb" style="margin-bottom:6px">Meine Daten für Abgaben</div>
@@ -1160,7 +1162,7 @@ function vKurse(el){
         <label class="w2">Wo abgeben${inp(c,'sub.where',s.where)}</label><label>&nbsp;</label><label class="w4">Hinweis${inp(c,'sub.note',s.note)}</label></div>
         ${relBlock(c)}
         <div class="kprev" id="kp-${c.id}">${sheetPreview(c)}</div>
-        <div id="ki-${c.id}" style="font-size:12px;color:var(--muted)">${sheetInfo(c)} · Einzelne Blätter verschiebst oder streichst du unter „Abgaben“ (Stift).${subMode(c)==='free'?' Freiwillige Übungen: ohne Punkte, Status „erledigt“, keine Mahnung bei abgelaufener Frist.':''}</div>`}</div>
+        <div id="ki-${c.id}" style="font-size:12px;color:var(--muted)">${sheetInfo(c)} · Erscheinen und Abgabe einzelner Blätter änderst du unter „Abgaben“ (Stift), dort streichst du sie auch.${subMode(c)==='free'?' Freiwillige Übungen: ohne Punkte, Status „erledigt“, keine Mahnung bei abgelaufener Frist.':''}</div>`}</div>
       `:kt==="zul"?`${admEditor(c)}`:kt==="klausur"?`<div class="ksec"><div class="klb">Klausur</div><div class="kgrid">
         <label>Datum${inp(c,'exam.date',c.exam.date,'date')}</label><label>Uhrzeit${inp(c,'exam.time',c.exam.time,'time')}</label><label class="w2">Ort${inp(c,'exam.place',c.exam.place)}</label>
         <label class="kchk"><input type="checkbox" data-k="${c.id}|exam.confirmed" ${c.exam.confirmed?'checked':''}>bestätigt</label><label class="kchk"><input type="checkbox" data-k="${c.id}|exam.alma" ${c.exam.alma?'checked':''}>in Alma angemeldet</label>
@@ -1286,7 +1288,7 @@ document.addEventListener('click',e=>{
     else { delete st.f; delete st.w; st.s=Math.min(3,(cur?cur.s:0)+1); }
     save(); render(); if(st.s===3){ const pi=document.querySelector(`[data-pts="${k}|p"]`); if(pi) pi.focus(); } return; }
   if(t.dataset.sedit){ editSheet=editSheet===t.dataset.sedit?null:t.dataset.sedit; keep.add(t.dataset.sedit); return render(); }
-  if(t.dataset.sreset){ const {st}=sheetOf(t.dataset.sreset); delete st.due; delete st.s; delete st.skip; save(); toast('Blatt zurückgesetzt'); return render(); }
+  if(t.dataset.sreset){ const {st}=sheetOf(t.dataset.sreset); delete st.due; delete st.rel; delete st.s; delete st.skip; save(); toast('Blatt zurückgesetzt'); return render(); }
   if(t.dataset.f){ filt=t.dataset.f; return render(); }
   if(t.dataset.wk){ const w=+t.dataset.wk; weekOff=w===0?0:weekOff+w; ttDay=null; return render(); }
   if(t.dataset.edit){ kOpen.add(t.dataset.edit); saveKOpen(); view='kurse'; try{localStorage.setItem('sp_view',view);}catch(_){} render(); const k=$('k-'+t.dataset.edit); if(k){ k.scrollIntoView({behavior:'smooth',block:'start'}); k.style.outline='2px solid var(--accent)'; setTimeout(()=>k.style.outline='',1600); } return; }
@@ -1319,7 +1321,14 @@ document.addEventListener('change',e=>{
   if(el.dataset.alma){ C(el.dataset.alma).exam.alma=el.checked; save(); return; }
   if(el.dataset.task){ const [id,i]=el.dataset.task.split('|'); C(id).tasks[+i].done=el.checked; save(); return render(); }
   if(el.dataset.pts){ const [id,no,f]=el.dataset.pts.split('|'), c=C(id); c.sheets[no]={...(c.sheets[no]||{}),[f]:num(el.value)}; save(); return; }
-  if(el.dataset.sdue){ const {st}=sheetOf(el.dataset.sdue); if(el.value) st.due=el.value; else delete st.due; save(); return render(); }
+  if(el.dataset.srel||el.dataset.srelt){ const k=el.dataset.srel||el.dataset.srelt, box=el.closest('.sedit'), {c,no,st}=sheetOf(k), cur=()=>sheets(c).find(x=>x.no===+no);
+    const df=box.querySelector('[data-srel]'), tm=box.querySelector('[data-srelt]').value; if(el.dataset.srelt&&!df.value) df.value=iso(cur().rel); const d=df.value;
+    if(!d) delete st.rel;                                                    // Datum geleert → wieder nach der Regel des Kurses
+    else { const r=dt(d,tm); if(!r||r.getFullYear()<2000) return;            // Jahr noch nicht fertig getippt
+      if(r>cur().due) return toast('Nicht übernommen: Das liegt nach der Abgabe'); st.rel=`${d}T${tm||'00:00'}`; }
+    save(); const x=cur(), tmp=document.createElement('div'); tmp.innerHTML=sheetRow(x,true); box.previousElementSibling.replaceWith(tmp.firstElementChild);   // nur die Zeile auffrischen, sonst verliert das Feld beim Tippen den Fokus; „fertig“ ordnet die Gruppen neu
+    if(!d) toast('Erscheinen wieder automatisch: '+fD(x.rel)); return; }
+  if(el.dataset.sdue){ const {c,no,st}=sheetOf(el.dataset.sdue); if(el.value) st.due=el.value; else delete st.due; save(); const x=sheets(c).find(y=>y.no===+no); if(x&&x.relMoved&&x.rel>x.due) toast('Achtung: Das Blatt erscheint erst nach der Abgabe'); return render(); }
   if(el.dataset.sskip){ const {st}=sheetOf(el.dataset.sskip); if(el.checked) st.skip=true; else delete st.skip; save(); return render(); }
   if(el.dataset.cf){ const [id,f]=el.dataset.cf.split('|'); C(id)[f]=num(el.value); save(); return render(); }
   if(el.dataset.tut){ const c=C(el.dataset.tut), o=c.tutOptions[+el.value]; c.tutPick=el.value===''?null:+el.value;
@@ -1337,7 +1346,7 @@ document.addEventListener('change',e=>{
     save();
     if(el.dataset.rerender!==undefined) return render();
     if(/^sub\./.test(p)){ const pv=$('kp-'+c.id); if(pv) pv.innerHTML=sheetPreview(c); }
-    if(/^sub\./.test(p)){ const box=$('ki-'+c.id); if(box) box.textContent=sheetInfo(c)+' · Einzelne Blätter verschiebst oder streichst du unter „Abgaben“ (Stift).'; }
+    if(/^sub\./.test(p)){ const box=$('ki-'+c.id); if(box) box.textContent=sheetInfo(c)+' · Erscheinen und Abgabe einzelner Blätter änderst du unter „Abgaben“ (Stift), dort streichst du sie auch.'; }
   }
 });
 document.addEventListener('submit',e=>{ if(e.target.id!=='evForm') return; e.preventDefault();

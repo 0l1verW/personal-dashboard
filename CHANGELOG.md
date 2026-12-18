@@ -5,6 +5,7 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 ## Unveröffentlicht
 
 ### Hinzugefügt
+- Semesterplaner: Erscheinungsdatum und -uhrzeit einzelner Blätter änderbar (Abgaben → Stift). Gilt nur für dieses Blatt; Feld leeren oder „zurücksetzen“ stellt die Regel des Kurses wieder her.
 - Training: Ziel je Übung (Sätze, Wiederholungsbereich, Pause, Gewichtssprung) in der Vorlage; die App schlägt daraus beim nächsten Mal mehr Gewicht, +1 Wiederholung oder „halten“ vor.
 - Training: Pausen-Countdown mit ±15 s für Übungen mit Ziel; nach dem letzten geplanten Satz geht es mit der nächsten Übung weiter.
 - Training: „Als Nächstes“ auf der Startansicht und der Kachel, Reihenfolge der Vorlagen änderbar.
@@ -27,6 +28,7 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 - GitHub: CI-Workflow, Vorlagen für Issues und Pull Requests, `.editorconfig`, `.gitattributes`.
 
 ### Geändert
+- Semesterplaner: Linien-Symbole statt Emoji.
 - Tageskopien: Beim Aufräumen zählen die Kopien eigener Daten je Person (`tool__person`) nicht mehr zu den Kopien des gemeinsamen Tools – vorher blieben dadurch weniger als 60 Tage übrig.
 - Einkaufsliste: Im Artikel-Blatt gibt es jetzt **Marke** (mit „Ähnliche andere Marke ist auch ok“), Knöpfe −/+ für die Menge und **Dringend** (steht ganz oben, auch auf der Kachel). Marke, Notiz und Bereich werden je Artikel gemerkt und beim nächsten Eintragen vorgeschlagen bzw. bei Schnelleingabe und „Oft gekauft“ übernommen.
 - Einkaufs-CSV: neue Spalten `marke` und `andere_marke_ok` (hinten angehängt), `suchbegriff` enthält die Marke; Skill `rewe-bestellung` beachtet sie. Den Skill neu hochladen.
