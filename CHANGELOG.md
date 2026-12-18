@@ -5,7 +5,7 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 ## Unveröffentlicht
 
 ### Hinzugefügt
-- Semesterplaner: Erscheinungsdatum und -uhrzeit einzelner Blätter änderbar (Abgaben → Stift). Gilt nur für dieses Blatt; Feld leeren oder „zurücksetzen“ stellt die Regel des Kurses wieder her.
+- Semesterplaner: Erscheinungsdatum und -uhrzeit eines Blatts änderbar (Abgaben → Stift). Die folgenden Blätter laufen ab diesem Datum im Rhythmus weiter, Abgaben bleiben; Feld leeren oder „zurücksetzen“ stellt die Regel des Kurses wieder her.
 - Training: Ziel je Übung (Sätze, Wiederholungsbereich, Pause, Gewichtssprung) in der Vorlage; die App schlägt daraus beim nächsten Mal mehr Gewicht, +1 Wiederholung oder „halten“ vor.
 - Training: Pausen-Countdown mit ±15 s für Übungen mit Ziel; nach dem letzten geplanten Satz geht es mit der nächsten Übung weiter.
 - Training: „Als Nächstes“ auf der Startansicht und der Kachel, Reihenfolge der Vorlagen änderbar.

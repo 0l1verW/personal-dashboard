@@ -212,6 +212,7 @@ a.x:hover{border-color:var(--accent);color:var(--accent)}
 .sedit label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);font-weight:600}
 .sedit .in{width:auto}
 .srel{display:flex;flex-wrap:wrap;gap:8px}
+.sedit .shint{flex-basis:100%;margin:0}
 .row.skip .t,.row.skip .s{text-decoration:line-through;opacity:.6}
 .hero .run{font-size:12.5px;margin-top:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,.25);opacity:.95}
 .x:disabled{opacity:.3;cursor:default}
@@ -720,11 +721,15 @@ function phase(sem=S()){ const t=sod(new Date()); if(sem.start&&t<addDays(day0(s
 /* ---------- Ableitungen ---------- */
 function sheets(c){ const s=c.sub; if(!s||subMode(c)==='none'||!s.first) return []; const free=subMode(c)==='free';
   let d=dt(s.first,s.time||'23:59'); if(!d) return [];
-  const n=Math.min(40,Math.max(0,s.n==null||s.n===''?12:+s.n)), iv=Math.max(1,+s.iv||1), len=Math.max(1,+s.len||7), after=s.relMode==='after', aft=Math.max(0,s.relAfter==null||s.relAfter===''?1:+s.relAfter), now=new Date(), out=[]; let prevDue=null;
+  const n=Math.min(40,Math.max(0,s.n==null||s.n===''?12:+s.n)), iv=Math.max(1,+s.iv||1), len=Math.max(1,+s.len||7), after=s.relMode==='after', aft=Math.max(0,s.relAfter==null||s.relAfter===''?1:+s.relAfter), now=new Date(), out=[]; let prevDue=null, carry=null;
   for(let i=1;i<=n;i++){ let g=0; while(inBreak(d)&&g++<6) d=addDays(d,7);
-    const st=c.sheets[i]||{}, ov=st.due?new Date(st.due):null, due=ov&&!isNaN(ov)?ov:new Date(d), relD=(()=>{ const r=after?sod(addDays(prevDue||addDays(due,-7*iv),aft)):sod(addDays(due,-len)), m=/^(\d{1,2}):(\d{2})$/.exec(s.relTime||''); if(m) r.setHours(+m[1],+m[2],0,0); return r; })(), ro=st.rel?new Date(st.rel):null, rov=!!ro&&!isNaN(ro), relE=rov?ro:relD;   // st.rel: eigenes Erscheinen nur für dieses Blatt
+    const st=c.sheets[i]||{}, ov=st.due?new Date(st.due):null, due=ov&&!isNaN(ov)?ov:new Date(d);
+    /* Erscheinen: Regel des Kurses; ein eigenes Datum (st.rel) verschiebt auch alle folgenden Blätter, bis wieder eines ein eigenes Datum hat */
+    const rule=x=>after?sod(addDays(prevDue||addDays(x,-7*iv),aft)):sod(addDays(x,-len)), at=(r,t)=>{ const m=/^(\d{1,2}):(\d{2})$/.exec(t||''); if(m) r.setHours(+m[1],+m[2],0,0); return r; };
+    const ro=st.rel?new Date(st.rel):null, rov=!!ro&&!isNaN(ro); if(rov&&!st.skip) carry={days:Math.round((sod(ro)-rule(d))/864e5),t:fT(ro)};
+    let relE=rov?ro:at(rule(due),s.relTime); if(!rov&&carry){ const r=at(addDays(rule(due),carry.days),carry.t); if(r<=due) relE=r; }   // nie nach der eigenen Abgabe
     const manual=st.s!=null, auto=now>=relE&&now<due?1:0;      // ohne eigenen Status: „läuft“ zwischen Erscheinen und Abgabe
-    out.push({c,no:i,due,base:new Date(d),moved:!!ov,skip:!!st.skip,rel:relE,relMoved:rov,relT:!!(s.relTime||(rov&&(ro.getHours()||ro.getMinutes()))),released:now>=relE,s:manual?st.s:auto,manual,f:!free&&!!st.f&&(manual?st.s:auto)<2,w:!!st.w&&!st.f&&(manual?st.s:auto)<2,p:free?null:st.p,x:free?null:(st.x!=null&&st.x!==''?st.x:(+s.max>0?+s.max:null)),free});
+    out.push({c,no:i,due,base:new Date(d),moved:!!ov,skip:!!st.skip,rel:relE,relMoved:rov,relT:!!(s.relTime||relE.getHours()||relE.getMinutes()),released:now>=relE,s:manual?st.s:auto,manual,f:!free&&!!st.f&&(manual?st.s:auto)<2,w:!!st.w&&!st.f&&(manual?st.s:auto)<2,p:free?null:st.p,x:free?null:(st.x!=null&&st.x!==''?st.x:(+s.max>0?+s.max:null)),free});
     if(!st.skip) prevDue=due;
     d=addDays(d,7*iv); }
   return out; }
@@ -861,7 +866,7 @@ function sheetRow(s,editable){ const now=new Date(), soon=s.s<2&&s.due>now&&s.du
     h+=`<div class="sedit"><div class="srel"><label>Erscheint am<input class="in" type="date" value="${iso(s.rel)}" data-srel="${k}"></label><label>um<input class="in" type="time" value="${s.relT?fT(s.rel):''}" data-srelt="${k}" aria-label="Uhrzeit des Erscheinens (leer = ab 0:00 Uhr)"></label></div>
       <label>Abgabe<input class="in" type="datetime-local" value="${val}" data-sdue="${k}"></label>
       <label class="kchk"><input type="checkbox" data-sskip="${k}" ${s.skip?'checked':''}>entfällt</label>
-      ${s.moved||s.relMoved||s.manual?`<button class="btn" data-sreset="${k}">auf Rhythmus/automatisch zurücksetzen</button>`:''}<button class="btn pri" data-sedit="${k}">fertig</button></div>`; }
+      ${s.moved||s.relMoved||s.manual?`<button class="btn" data-sreset="${k}">auf Rhythmus/automatisch zurücksetzen</button>`:''}<button class="btn pri" data-sedit="${k}">fertig</button><span class="cap shint">Änderst du das Erscheinen, läuft der Rhythmus der folgenden Blätter ab diesem Datum weiter. Ihre Abgaben bleiben.</span></div>`; }
   return h; }
 function slotRow(x){ return `<div class="row"><span class="bar" style="background:${x.c.color}"></span><div class="mn">
   <span class="t">${esc(x.c.short)} · ${esc(x.t)}${x.opt?'<span class="tg">freiwillig</span>':''}</span><span class="s">${x.r?esc(x.r):esc(x.c.name)}</span></div>
@@ -1040,7 +1045,7 @@ function vAbgaben(el){
   const body=P.map(p=>{ const kids=p.kids.filter(g=>g.l.length), n=kids.reduce((t,g)=>t+g.l.length,0); if(!n) return '';
     return `<section class="pgrp"><h2><span>${p.i}</span>${p.t} <span class="tg">${n}</span></h2>${kids.map(sub).join('')}</section>`; }).join('');
   el.innerHTML=phaseNotice()+`<div class="card"><div class="chips">${opts.map(([k,l])=>`<button class="chip ${filt===k?'on':''}" data-f="${esc(k)}">${esc(l)}</button>`).join('')}</div>
-    <details class="help"><summary>${I.info}So funktionieren Status und Gruppen</summary><div class="cap">Blätter stehen automatisch auf „läuft“, sobald sie erschienen sind (Bearbeitungszeit unter „Kurse“). Klick auf den Status: läuft → in Bearbeitung → fertig → abgegeben → bewertet. Rechtsklick (iPad: lange drücken) schaltet einen Schritt zurück. „Fertig“ heißt: bearbeitet, aber noch nicht hochgeladen. Ab „abgegeben“ Punkte eintragen. Freiwillige Übungen: läuft → in Bearbeitung → erledigt, ohne Punkte. Der Stift ändert Erscheinen und Abgabe eines einzelnen Blatts oder streicht es. Gruppen lassen sich auf- und zuklappen.</div></details>
+    <details class="help"><summary>${I.info}So funktionieren Status und Gruppen</summary><div class="cap">Blätter stehen automatisch auf „läuft“, sobald sie erschienen sind (Bearbeitungszeit unter „Kurse“). Klick auf den Status: läuft → in Bearbeitung → fertig → abgegeben → bewertet. Rechtsklick (iPad: lange drücken) schaltet einen Schritt zurück. „Fertig“ heißt: bearbeitet, aber noch nicht hochgeladen. Ab „abgegeben“ Punkte eintragen. Freiwillige Übungen: läuft → in Bearbeitung → erledigt, ohne Punkte. Der Stift ändert Erscheinen und Abgabe eines Blatts oder streicht es; ein geändertes Erscheinen verschiebt auch das der folgenden Blätter. Gruppen lassen sich auf- und zuklappen.</div></details>
     ${body||`<div class="list">${empty(CS().some(c=>sheets(c).length)?'Keine Blätter für diese Auswahl.':'Noch keine Übungsblätter – unter „Kurse“ den Abgabe-Rhythmus eintragen.')}</div>`}</div>`;
   el.querySelectorAll('details[data-grp]').forEach(d=>d.addEventListener('toggle',()=>{ grpOpen[d.dataset.grp]=d.open; }));
 }
@@ -1122,6 +1127,7 @@ function relBlock(c){ const s=c.sub, after=s.relMode==='after', d=(n,w)=>`${n} $
       ${opt('after',after,'Nach der vorigen Abgabe',`Ein neues Blatt erscheint <span class="rnum">${inp(c,'sub.relAfter',s.relAfter??1,'number','min="0" max="30" data-n aria-label="Tage nach der vorigen Abgabe"')}</span> Tag(e) nach Abgabe des vorigen Blatts.<small>0 = gleich am Abgabetag, 1 = am Tag danach. Verschobene Abgaben ziehen das nächste Blatt mit.</small>`)}
     </div>
     <div class="relrow"><label class="kchk">um ${inp(c,'sub.relTime',s.relTime||'','time','aria-label="Uhrzeit des Erscheinens"')}</label><span class="cap">Uhrzeit des Erscheinens – leer lassen = ab 0:00 Uhr.</span></div>
+    ${(L=>L.length?`<span class="cap" style="margin:0">Ab Blatt ${L[L.length-1].no} zählt das Erscheinen, das du unter „Abgaben“ (Stift) geändert hast: ${fD(L[L.length-1].rel)}. Danach läuft der Rhythmus von dort weiter.</span>`:'')(sheets(c).filter(x=>x.relMoved&&!x.skip))}
     ${cand.length?`<details class="relcal"><summary>Weißt du, wann ein Blatt wirklich erschienen ist? Dann trage es hier ein – der Rest wird berechnet.</summary>
       <div class="relrow"><select class="in" id="rc-n-${c.id}" style="width:auto" aria-label="Welches Blatt">${cand.map(x=>`<option value="${x.no}">Blatt ${x.no} (fällig ${fD(x.due)})</option>`).join('')}</select>
         <span>erschien am</span><input class="in" type="date" id="rc-d-${c.id}" aria-label="Erscheinungsdatum" style="width:auto"><span>um</span><input class="in" type="time" id="rc-t-${c.id}" aria-label="Erscheinungsuhrzeit" style="width:auto">
@@ -1253,7 +1259,7 @@ document.addEventListener('click',e=>{
     c.sub.relMode=m; if(m==='after'&&c.sub.relAfter==null) c.sub.relAfter=1; save(); return render(); }
   if(t.dataset.relcal){ const id=t.dataset.relcal, c=C(id), no=+$('rc-n-'+id).value, d=$('rc-d-'+id).value, tm=$('rc-t-'+id).value; const sh=sheets(c).filter(x=>!x.skip), x=sh.find(y=>y.no===no);
     if(!x||!d) return toast('Blatt und Datum wählen'); const rel=day0(d); if(rel>sod(x.due)) return toast('Das Datum liegt nach der Abgabe');
-    const prev=sh.filter(y=>y.no<no).pop(); c.sub.relTime=tm||''; const lenDays=Math.round((sod(x.due)-rel)/864e5);
+    const prev=sh.filter(y=>y.no<no).pop(); c.sub.relTime=tm||''; Object.values(c.sheets).forEach(y=>{ delete y.rel; }); const lenDays=Math.round((sod(x.due)-rel)/864e5);
     if(c.sub.relMode==='after'&&prev){ c.sub.relAfter=Math.max(0,Math.round((rel-sod(prev.due))/864e5)); toast(`Übernommen: erscheint ${c.sub.relAfter} Tag(e) nach der vorigen Abgabe${tm?' um '+tm:''}`); }
     else { c.sub.relMode='before'; c.sub.len=Math.max(1,lenDays); toast(`Übernommen: erscheint ${c.sub.len} Tage vor der Abgabe${tm?' um '+tm:''}`); }
     save(); return render(); }
@@ -1326,7 +1332,8 @@ document.addEventListener('change',e=>{
     if(!d) delete st.rel;                                                    // Datum geleert → wieder nach der Regel des Kurses
     else { const r=dt(d,tm); if(!r||r.getFullYear()<2000) return;            // Jahr noch nicht fertig getippt
       if(r>cur().due) return toast('Nicht übernommen: Das liegt nach der Abgabe'); st.rel=`${d}T${tm||'00:00'}`; }
-    save(); const x=cur(), tmp=document.createElement('div'); tmp.innerHTML=sheetRow(x,true); box.previousElementSibling.replaceWith(tmp.firstElementChild);   // nur die Zeile auffrischen, sonst verliert das Feld beim Tippen den Fokus; „fertig“ ordnet die Gruppen neu
+    save(); const x=cur(); sheets(c).filter(y=>y.no>=+no).forEach(y=>{ const b=document.querySelector(`button.x[data-sedit="${c.id}|${y.no}"]`), row=b&&b.closest('.row'); if(!row) return;
+      const tmp=document.createElement('div'); tmp.innerHTML=sheetRow(y,true); row.replaceWith(tmp.firstElementChild); });   // nur die Zeilen ab hier auffrischen, sonst verliert das Feld beim Tippen den Fokus; „fertig“ ordnet die Gruppen neu
     if(!d) toast('Erscheinen wieder automatisch: '+fD(x.rel)); return; }
   if(el.dataset.sdue){ const {c,no,st}=sheetOf(el.dataset.sdue); if(el.value) st.due=el.value; else delete st.due; save(); const x=sheets(c).find(y=>y.no===+no); if(x&&x.relMoved&&x.rel>x.due) toast('Achtung: Das Blatt erscheint erst nach der Abgabe'); return render(); }
   if(el.dataset.sskip){ const {st}=sheetOf(el.dataset.sskip); if(el.checked) st.skip=true; else delete st.skip; save(); return render(); }

@@ -177,7 +177,7 @@ Unter **Übungen → Vorlage bearbeiten** je Übung auf „Ziel“ tippen: Sätz
 
 ### Einzelne Blätter verschieben (Semesterplaner)
 
-Semesterplaner → *Abgaben* → Stift am Blatt: *Erscheint am* / *um* und *Abgabe* lassen sich für dieses eine Blatt ändern, die anderen bleiben beim Rhythmus des Kurses. Das Datum leeren stellt das automatische Erscheinen wieder her. Wann Blätter normalerweise erscheinen, steht unter *Kurse → Übungsblätter*.
+Semesterplaner → *Abgaben* → Stift am Blatt: *Erscheint am* / *um* und *Abgabe* lassen sich ändern. Ein geändertes Erscheinen gilt auch als Startpunkt für die folgenden Blätter: Ihr Rhythmus läuft ab diesem Datum weiter, ihre Abgaben bleiben. War es nur eine Ausnahme, beim nächsten Blatt wieder das normale Datum eintragen. Eine geänderte Abgabe verschiebt die folgenden Abgaben nicht. Das Datum leeren stellt das automatische Erscheinen wieder her. Wann Blätter normalerweise erscheinen, steht unter *Kurse → Übungsblätter*.
 
 ### Kalender-Abo (Aufgaben)
 
