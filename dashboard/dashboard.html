@@ -1,7 +1,7 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0C"><title>{{TITLE}}</title>{{ICON}}<link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="/shared/shell.css"><script src="/shared/shell.js"></script>
+<link rel="stylesheet" href="/shared/shell.css?v=ddec84df"><script src="/shared/shell.js?v=ddec84df"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
@@ -45,7 +45,7 @@ h1{font-size:clamp(29px,3.4vw,38px);font-weight:600;letter-spacing:-.025em;line-
 .z .mi{flex:1;min-width:0;display:flex;align-items:center;gap:10px;line-height:1.3}
 .z .t{flex:1;min-width:0;font-weight:600;text-decoration:none;overflow-wrap:anywhere;padding:8px 0}
 .z a.t:hover{color:var(--accent)}
-.z .tag{height:26px;padding:0 10px;border-radius:13px;border:1px solid var(--border);color:var(--muted);font-size:13px;display:inline-flex;align-items:center;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;flex:none}
+.z .tag{height:26px;line-height:24px;padding:0 10px;border-radius:13px;border:1px solid var(--border);color:var(--muted);font-size:13px;display:block;white-space:nowrap;max-width:min(260px,45%);overflow:hidden;text-overflow:ellipsis;flex:none}
 .st{height:26px;padding:0 10px;border-radius:13px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap;flex:none;border:1px solid var(--border-strong)}
 .st.k-sw{background:var(--surface-3);border-color:var(--surface-3)}.st.k-sf{background:var(--accent-soft);border-color:var(--accent)}.st.k-s2,.st.k-s3{background:var(--accent);border-color:var(--accent);color:var(--acc-ink)}
 .st.k-s0{color:var(--muted);font-weight:500}.st.k-late{border-color:var(--bad-ink);color:var(--bad-ink)}
@@ -92,7 +92,7 @@ h1{font-size:clamp(29px,3.4vw,38px);font-weight:600;letter-spacing:-.025em;line-
 .gz{font:600 38px/1.15 "Space Grotesk",Inter,sans-serif;letter-spacing:-.035em;white-space:nowrap}
 .gz small{font-size:16px;font-weight:500;letter-spacing:0;color:var(--muted);margin-left:6px}
 .sb{margin:4px 0 14px;font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
-.k .u{margin-top:auto}
+.k .u{margin-top:auto}.k .u:has(>.empty){margin-top:6px}
 .cv{display:block;width:100%;height:auto;overflow:visible}
 .ax{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:6px}
 .sl{display:flex;gap:6px;align-items:flex-end;height:70px}.sl span{flex:1;border-radius:7px 7px 3px 3px;background:var(--accent);min-height:3px}.sl span.o{background:var(--surface-3);border-radius:3px}
@@ -141,7 +141,7 @@ h1{font-size:clamp(29px,3.4vw,38px);font-weight:600;letter-spacing:-.025em;line-
   .hh{padding:12px 14px}.hh h2{display:none}.hh.tag h2{display:block;flex:1 0 100%}.filt{width:100%}
   .gr{padding:0 16px}.z{min-height:58px;padding:0 16px 0 6px}
   .z .mi{flex-direction:column;align-items:flex-start;gap:2px;padding:8px 0}.z .t{padding:0;flex:none;max-width:100%}
-  .z .tag,.z .st{height:auto;padding:0;border:0;background:none;font-size:14px;font-weight:400;color:var(--muted);max-width:100%}
+  .z .tag,.z .st{height:auto;line-height:1.35;padding:0;border:0;background:none;font-size:14px;font-weight:400;color:var(--muted);max-width:100%}
   .z .w{min-width:0}
   .ess{padding:14px 16px 18px}.essb{gap:16px;flex-wrap:nowrap}.rg{width:130px;height:130px}.rg b{font-size:26px}
   .k{padding:13px 15px 15px}.gz{font-size:34px}.gz small{font-size:15px;margin-left:5px}
@@ -268,7 +268,7 @@ var K={
   training:function(a,s){ var x=s&&s.ex; if(!x||!x.woche) return leerK(a,s); var mx=Math.max.apply(null,x.woche.concat([1])), h=a.lvl==='edit'?(x.laeuft?'#laeuft':x.next?x.next.hash:''):'';
     return kachel(a,{zahl:x.n,einheit:x.ziel?'von '+x.ziel:(x.n===1?'Training':'Trainings'),sub:x.laeuft?'läuft gerade':x.next?'Als Nächstes: '+x.next.name:'diese Woche',knopf:h?'<a class="b2" href="'+href(a,h)+'">'+(x.laeuft?'Weiter':'Start')+'</a>':'',
       unten:'<div class="sl" role="img" aria-label="Minuten je Tag, Montag bis Sonntag: '+x.woche.join(', ')+'">'+x.woche.map(function(m){ return m?'<span style="height:'+Math.max(12,m/mx*100)+'%"></span>':'<span class="o"></span>'; }).join('')+'</div><div class="sx">'+['M','D','M','D','F','S','S'].map(function(t){ return '<span>'+t+'</span>'; }).join('')+'</div>'}); },
-  uebung:function(a,s){ var u=s&&s.ex&&s.ex.uebung; if(!u) return s&&s.ex&&s.ex.woche?kachel(a,{titel:'Fortschritt',unten:'<p class="empty">Erscheint, sobald du eine Übung zweimal mit Gewicht gemacht hast.</p>'}):''; var w=u.werte, d=Math.round((w[w.length-1]-w[0])*10)/10;
+  uebung:function(a,s){ var u=s&&s.ex&&s.ex.uebung; if(!u) return kachel(a,{titel:'Fortschritt',unten:'<p class="empty">Erscheint, sobald du eine Übung zweimal mit Gewicht gemacht hast.</p>'}); var w=u.werte, d=Math.round((w[w.length-1]-w[0])*10)/10;
     return kachel(a,{titel:u.name,zahl:fmt(w[w.length-1]),einheit:'kg 1RM',sub:(d>0?'plus '+fmt(d)+' kg':d<0?'minus '+fmt(-d)+' kg':'unverändert')+' seit '+kurzTag(u.von),unten:linie(w,{al:'Geschätztes Maximalgewicht von '+fmt(w[0])+' auf '+fmt(w[w.length-1])+' Kilogramm',ax:[kurzTag(u.von),kurzTag(u.bis)]})}); },
   einkauf:function(a,s){ if(!s) return leerK(a,s,{breit:1}); var n=s.zahl?+s.zahl.wert||0:0, Z=s.zeilen||[], C=Z.map(function(z){ var p=String(z.t).split(' · '); return '<span>'+esc(p[0])+(p[1]?' <i>'+esc(p.slice(1).join(' '))+'</i>':'')+'</span>'; }).join('');
     return '<section class="card k c2"><div class="th"><h2><a href="'+href(a)+'">'+esc(a.titel)+'</a></h2><span class="empty" style="font-size:14px">'+(n?n+' offen':'')+'</span></div>'+(C?'<div class="ch">'+C+(n>Z.length?'<span><i>+'+(n-Z.length)+' weitere</i></span>':'')+'</div>':'<p class="sb">Die Liste ist leer.</p>')
@@ -314,7 +314,7 @@ function zeile(x,mitTag){ var tk=todayISO(), now=Date.now(), ck=canAb(x.a,x), dn
   else { if(!h&&x.sc&&x.sc!=='ev'&&x.sc!=='ex'&&x.due) h=new Date(x.due).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}); w=x.ohne?'':mitTag?dLabel(x.k)+(h?' '+h:''):h?(x.a.id==='aufgaben'?'bis ':'')+h:x.sc==='ex'?'Klausur':''; }
   var lead=ck?rkBtn(x.a.id,x):LEAD[x.a.id]&&x.a.id!=='planer'?LEAD[x.a.id]:'<i class="dot" style="background:'+esc(x.c)+'"></i>';
   var tag=x.sc&&x.st&&x.sc!=='ev'&&x.sc!=='ex'?'<span class="st k-'+esc(x.sc)+'">'+esc(x.st)+'</span>':x.sub?'<span class="tag">'+esc(x.sub)+'</span>':'';
-  return '<div class="z'+(dn?' dn':'')+'"><span class="ld">'+lead+'</span><span class="mi"><a class="t" href="'+esc(x.href)+'">'+esc(x.t)+'</a>'+tag+'</span><span class="w'+(x.late?' bad':'')+'">'+esc(w)+'</span></div>'; }
+  return '<div class="z'+(dn?' dn':'')+'"><span class="ld">'+lead+'</span><span class="mi"><a class="t" href="'+esc(x.href)+'">'+esc(x.t)+'</a>'+tag+'</span>'+(x.ohne?'':'<span class="w'+(x.late?' bad':'')+'">'+esc(w)+'</span>')+'</div>'; }
 /* Wichtige Aufgaben ohne Datum und offene Anfragen stehen nicht im Kalender, aber unten in der Liste */
 function ohneTermin(){ var a=app('aufgaben'), s=info('aufgaben'); return a&&s?(s.zeilen||[]).filter(function(z){ return z&&z.t&&!z.due; }).map(function(z){ return {t:z.t,id:z.id,ab:z.ab,a:a,k:'',c:'var(--muted)',href:href(a),sub:z.sub||'',ohne:1}; }):[]; }
 function heuteListe(T){ var now=Date.now(), tk=todayISO(), mk=dkey(new Date(now+864e5)), bis=dkey(new Date(now+7*864e5)), sel=CAL.sel;
@@ -494,5 +494,8 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeWho()
 $('ov').addEventListener('click',function(e){ if(e.target.id==='ov') closeWho(); });
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') load(); });
 setInterval(function(){ if(document.visibilityState==='visible'&&!$('ov').classList.contains('show')) load(); },60000);
-if(me){ render(); load().then(function(){ if(ROLE.open&&me===ROLE.ownerId&&!sessionStorage.getItem('pd_openhint')){ sessionStorage.setItem('pd_openhint',1); openWho(); } }); }
+/* Der Browser behält /shared/… sonst tagelang. Die Tools laden die Dateien ohne Versionsnummer, darum hier bei jedem Öffnen nachfragen,
+   ob es neuere gibt (unverändert = kurze Antwort 304) – erst danach Tools unsichtbar laden, sonst rechnen sie mit der alten Fassung. */
+function frisch(){ return Promise.race([Promise.all(['shell.css','shell.js'].map(function(f){ return fetch('/shared/'+f,{cache:'no-cache'}).then(function(r){ return r.text(); }).catch(function(){}); })),new Promise(function(r){ setTimeout(r,4000); })]); }
+if(me){ render(); frisch().then(load).then(function(){ if(ROLE.open&&me===ROLE.ownerId&&!sessionStorage.getItem('pd_openhint')){ sessionStorage.setItem('pd_openhint',1); openWho(); } }); }
 </script></body></html>

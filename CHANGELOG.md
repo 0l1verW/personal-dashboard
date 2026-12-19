@@ -31,6 +31,7 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 
 ### Geändert
 - Neue Oberfläche in Schwarz-Grau mit Blau als einziger Akzentfarbe; ohne eigene Wahl dunkel. Farben für Startseite und alle Tools stehen in `www/shared/shell.css`.
+- Startseite: frischt den Browser-Zwischenspeicher für `www/shared/` bei jedem Öffnen auf, damit Änderungen daran sofort wirken.
 - Kurzinfo `sum_<id>`: neues optionales Feld `ex` mit Werten für die Kacheln (in `www/shared/shell.js` gerechnet).
 - Semesterplaner: Linien-Symbole statt Emoji.
 - Tageskopien: Beim Aufräumen zählen die Kopien eigener Daten je Person (`tool__person`) nicht mehr zu den Kopien des gemeinsamen Tools – vorher blieben dadurch weniger als 60 Tage übrig.
