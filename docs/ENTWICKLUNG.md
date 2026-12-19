@@ -9,7 +9,7 @@ Wie das Projekt aufgebaut ist, wie man ein Tool ändert und wie ein neues Tool d
   - `sync.js`: spiegelt die in `apps.json` genannten `localStorage`-Keys auf den Pi und zurück,
   - `www/shared/shell.js` und `shell.css`: einheitlicher Kopf, Home-Knopf, ein Farbschema für alle Tools,
   - Icons, lokale Schriften (Google-Fonts-Links werden entfernt) und die Rechte der angemeldeten Person (`window.__PI_ROLE`).
-- **Die Startseite** (`dashboard.html`) zeigt je Tool eine Kachel. Den Inhalt liefert das Tool selbst als Kurzinfo (`PUT /api/sum_<id>`).
+- **Die Startseite** (`dashboard.html`) zeigt je Tool eine Kachel. Den Inhalt liefert das Tool selbst als Kurzinfo (`PUT /api/sum_<id>`). `www/shared/shell.js` ergänzt dabei das optionale Feld `ex` (Verläufe, Stundenplan, Lernzeit) und baut die Tool-Leiste; Tools ohne eigene Kachel auf der Startseite zeigen Zahl und Zeilen der Kurzinfo.
 
 ## Lokal starten
 
@@ -70,8 +70,8 @@ python3 quellcode/training/mkicons.py dashboard/www/icons
 | `id` | kurze Kennung (Kachel `sum_<id>`, Rechte, Icons) |
 | `datei` | HTML-Datei in `www/` |
 | `titel`, `kurz` | Name auf der Kachel bzw. kurz |
-| `gruppe` | Überschrift auf der Startseite |
-| `farbe`, `kachel` | Akzentfarbe, Kachelgröße (`2x2`) |
+| `gruppe` | Einordnung des Tools (auf der Startseite derzeit nicht angezeigt) |
+| `farbe`, `kachel` | frühere Akzentfarbe und Kachelgröße; die Startseite nutzt beides nicht mehr (Farben: `www/shared/shell.css`) |
 | `keys` | `localStorage`-Keys, die der Pi abgleicht |
 | `sync` | `ganz` (neuester Gesamtstand gewinnt) oder `liste` (Abgleich pro Eintrag, siehe unten) |
 | `familie` | `true`: jede Person darf ohne eigene Freigabe bearbeiten |
@@ -79,7 +79,7 @@ python3 quellcode/training/mkicons.py dashboard/www/icons
 | `addon` | Skript unter `www/`, das zusätzlich eingefügt wird (z. B. Kachel-Anpassung für ältere Tools) |
 | `bg`, `bgZeit` | Startseite frischt die Kachel im Hintergrund auf (immer bzw. alle 20 Minuten) |
 | `archiv` | nur Einträge der letzten N Tage auf die Geräte geben (`sammlungen`, `feld`, `tage`, `tageJe`) |
-| `neu` | Markierung „neu“ auf der Startseite |
+| `neu` | Tool kennt `#neu`: die Kachel bekommt einen Plus-Knopf |
 | `eingeklappt` | `true`: Kachel liegt unten im zugeklappten Bereich „Weitere Tools“ (offen/zu merkt sich jedes Gerät); Termine erscheinen trotzdem im Kalender |
 
 ### Datenformat für `sync: "liste"`

@@ -5,6 +5,8 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 ## Unveröffentlicht
 
 ### Hinzugefügt
+- Tool-Leiste auf der Startseite und in allen Tools: am PC links, am Handy unten (Heute, Aufgaben, Essen, Planer, Mehr). Sie zeigt nur freigegebene Tools; die Ansichten eines Tools stehen am Handy oben als Reiter.
+- Startseite: eine Liste „Heute“ aus Aufgaben, Stundenplan, Abgaben und Abbuchungen mit Filter; Kacheln mit großer Zahl und Verlauf (Gewicht, Kraftwert der meistgemachten Übung, Geld bis Monatsende, Abgaben der nächsten 8 Tage, Lernzeit); Eingabe für Aufgaben und Einkauf.
 - Semesterplaner: Erscheinungsdatum und -uhrzeit eines Blatts änderbar (Abgaben → Stift). Die folgenden Blätter laufen ab diesem Datum im Rhythmus weiter, Abgaben bleiben; Feld leeren oder „zurücksetzen“ stellt die Regel des Kurses wieder her.
 - Training: Ziel je Übung (Sätze, Wiederholungsbereich, Pause, Gewichtssprung) in der Vorlage; die App schlägt daraus beim nächsten Mal mehr Gewicht, +1 Wiederholung oder „halten“ vor.
 - Training: Pausen-Countdown mit ±15 s für Übungen mit Ziel; nach dem letzten geplanten Satz geht es mit der nächsten Übung weiter.
@@ -28,6 +30,8 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 - GitHub: CI-Workflow, Vorlagen für Issues und Pull Requests, `.editorconfig`, `.gitattributes`.
 
 ### Geändert
+- Neue Oberfläche in Schwarz-Grau mit Blau als einziger Akzentfarbe; ohne eigene Wahl dunkel. Farben für Startseite und alle Tools stehen in `www/shared/shell.css`.
+- Kurzinfo `sum_<id>`: neues optionales Feld `ex` mit Werten für die Kacheln (in `www/shared/shell.js` gerechnet).
 - Semesterplaner: Linien-Symbole statt Emoji.
 - Tageskopien: Beim Aufräumen zählen die Kopien eigener Daten je Person (`tool__person`) nicht mehr zu den Kopien des gemeinsamen Tools – vorher blieben dadurch weniger als 60 Tage übrig.
 - Einkaufsliste: Im Artikel-Blatt gibt es jetzt **Marke** (mit „Ähnliche andere Marke ist auch ok“), Knöpfe −/+ für die Menge und **Dringend** (steht ganz oben, auch auf der Kachel). Marke, Notiz und Bereich werden je Artikel gemerkt und beim nächsten Eintragen vorgeschlagen bzw. bei Schnelleingabe und „Oft gekauft“ übernommen.
