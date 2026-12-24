@@ -1,0 +1,22 @@
+<div class="app">
+  <header class="top">
+    <div class="brand"><div><h1>Familienküche</h1><div class="sub">Was essen wir?</div></div></div>
+    <a class="ibtn" href="/" id="homeBtn" title="Zum Dashboard" aria-label="Zum Dashboard" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></a>
+    <button class="ibtn" id="themeBtn" title="Hell / Dunkel" aria-label="Farbschema wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+  </header>
+  <section class="card wer" id="wer" hidden></section>
+  <main id="main">
+    <section id="woche" aria-label="Familienessen der Woche"></section>
+    <section class="wu" aria-labelledby="wuT">
+      <h2 id="wuT">Wünsche</h2>
+      <form id="neu" class="card" autocomplete="off">
+        <div class="zl"><input class="in" id="nG" maxlength="80" enterkeyhint="done" placeholder="Worauf hast du Lust?" aria-label="Gericht"><button class="btn pri">Wünschen</button></div>
+        <button type="button" class="lk" id="nM">+ Notiz oder Rezeptlink</button>
+        <input class="in" id="nN" maxlength="300" placeholder="Notiz oder Rezeptlink" aria-label="Notiz oder Rezeptlink" hidden>
+      </form>
+      <div id="liste"></div>
+    </section>
+  </main>
+</div>
+<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" id="dlg"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>

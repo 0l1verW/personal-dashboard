@@ -31,6 +31,7 @@ Die neueren Tools haben Quellen unter `quellcode/<tool>/`:
 | `haushalt/` | `dashboard/www/Haushaltsbuch.html` |
 | `training/` | `dashboard/www/Training.html` |
 | `einkauf/` | `dashboard/www/Einkauf.html` |
+| `kochen/` | `dashboard/www/Kochen.html` |
 
 Jeder Ordner hat `style.css`, `body.html`, ein oder mehrere `app*.js` und `build.py`, das alles zu einer Datei zusammensetzt. Nach einer Änderung:
 
