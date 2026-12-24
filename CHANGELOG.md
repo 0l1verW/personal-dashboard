@@ -5,7 +5,7 @@ Alle nennenswerten Änderungen. Neueste oben. Das Projekt hat keine Versionsnumm
 ## Unveröffentlicht
 
 ### Hinzugefügt
-- Neues Tool „Familienküche“ (`quellcode/kochen/`): Essenswünsche mit einem Herz je Person, ein Familientermin pro Woche mit Gericht, Zusagen und Vorschlag, wer mit Kochen dran ist; erscheint als Kachel und im Kalender der Startseite.
+- Neues Tool „Familienessen“ (`quellcode/kochen/`): Essenswünsche mit einem Herz je Person, ein Familientermin pro Woche mit Gericht, Zusagen und Vorschlag, wer mit Kochen dran ist; erscheint als Kachel und im Kalender der Startseite.
 - Tool-Leiste auf der Startseite und in allen Tools: am PC links, am Handy unten (Heute, Aufgaben, Essen, Planer, Mehr). Sie zeigt nur freigegebene Tools; die Ansichten eines Tools stehen am Handy oben als Reiter.
 - Startseite: eine Liste „Heute“ aus Aufgaben, Stundenplan, Abgaben und Abbuchungen mit Filter; Kacheln mit großer Zahl und Verlauf (Gewicht, Kraftwert der meistgemachten Übung, Geld bis Monatsende, Abgaben der nächsten 8 Tage, Lernzeit); Eingabe für Aufgaben und Einkauf.
 - Semesterplaner: Erscheinungsdatum und -uhrzeit eines Blatts änderbar (Abgaben → Stift). Die folgenden Blätter laufen ab diesem Datum im Rhythmus weiter, Abgaben bleiben; Feld leeren oder „zurücksetzen“ stellt die Regel des Kurses wieder her.
